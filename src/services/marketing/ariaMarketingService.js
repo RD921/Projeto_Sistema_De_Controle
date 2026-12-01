@@ -396,7 +396,7 @@ async function gerarEstrategia(tenantId, pedido, { userId = null } = {}) {
   const perfil = await perfilParaAria(tenantId);
 
   let plano = null, origem = "regras";
-  if (process.env.GEMINI_API_KEY) {
+  if (gemini.iaDisponivel()) {
     try {
       const bruto = await gemini.chamarGeminiJSON([{ text: montarPrompt(texto, ctx, perfil) }]);
       plano = normalizarPlano(bruto, ctx, texto);
