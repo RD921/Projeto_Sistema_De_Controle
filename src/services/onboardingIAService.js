@@ -197,7 +197,7 @@ async function analisar(tenantId) {
   const catalogo = await modulosInstalaveis();
 
   let plano;
-  if (process.env.GEMINI_API_KEY) {
+  if (gemini.iaDisponivel()) {
     try {
       const partes = [{ text: montarPrompt(respostas, row.descricao_empresa, !!row.documento_pdf, catalogo) }];
       if (row.documento_pdf) {
