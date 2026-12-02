@@ -56,7 +56,7 @@ function configOllama() {
     // Qwen3 pensa por padrão (lento). Desligamos, a menos que o .env peça o contrário.
     think: process.env.OLLAMA_THINK
       ? String(process.env.OLLAMA_THINK).toLowerCase() === "true"
-      : (/qwen3/i.test(modelo) ? false : undefined),
+      : (/qwen3/i.test(modelo) && !/instruct/i.test(modelo) ? false : undefined),
   };
 }
 
