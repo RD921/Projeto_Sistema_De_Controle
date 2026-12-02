@@ -16,6 +16,7 @@
 //   OLLAMA_THINK       true|false (modo "raciocínio" do Qwen3; desligado por padrão, fica bem mais rápido)
 
 const axios = require("axios");
+const { selecionarFerramentas } = require("./ai/selecionarFerramentas");
 
 const PROVEDOR = String(process.env.LLM_PROVIDER || "gemini").toLowerCase();
 const usaOllama = () => String(process.env.LLM_PROVIDER || "gemini").toLowerCase() === "ollama";
@@ -216,7 +217,7 @@ async function chamarGeminiComFerramentas(contents, tools, tentativas = 3) {
   if (usaOllama()) {
     const m = await chamarOllama({
       mensagens: mensagensParaOllama(contents),
-      ferramentas: ferramentasParaOllama(tools),
+      ferramentas: ferramentasParaOllama(selecionarFerramentas(tools, contents)),
     });
     const chamada = (m.tool_calls || [])[0];
     if (chamada?.function?.name) {
