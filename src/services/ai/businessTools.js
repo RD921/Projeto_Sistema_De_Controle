@@ -1,4 +1,5 @@
 const pool = require("../../config/db");
+const recursos = require("./recursosAria");
 
 // Declaração das ferramentas no formato que a API do Gemini espera.
 const toolDeclarations = [
@@ -275,6 +276,53 @@ const toolDeclarations = [
       data_inicio: { type: "STRING", description: "AAAA-MM-DD" }, data_fim: { type: "STRING", description: "AAAA-MM-DD" },
       conteudo: { type: "STRING", description: "Mensagem/copy sugerida, se houver." },
     }, required: ["nome", "objetivo"] },
+  },
+  {
+    name: "propor_incluir_registro",
+    description: "Cria uma PROPOSTA para INCLUIR um registro novo em qualquer setor do sistema. Nada é gravado até o usuário confirmar com o PIN. Recursos e campos (* = obrigatório):\n" + recursos.descreverRecursos("incluir"),
+    parameters: { type: "OBJECT", properties: {
+      recurso: { type: "STRING", description: "Um dos recursos listados." },
+      dados_json: { type: "STRING", description: "Objeto JSON com os campos do recurso. Ex: {\"nome\":\"Camiseta\",\"sku\":\"CAM-01\",\"preco\":59.9}" },
+    }, required: ["recurso", "dados_json"] },
+  },
+  {
+    name: "propor_alterar_registro",
+    description: "Cria uma PROPOSTA para ALTERAR um registro existente (precisa do id; descubra com uma ferramenta consultar_*). Nada é gravado até o usuário confirmar com o PIN. Não exclui nada. Recursos e campos alteráveis:\n" + recursos.descreverRecursos("alterar"),
+    parameters: { type: "OBJECT", properties: {
+      recurso: { type: "STRING", description: "Um dos recursos listados." },
+      id: { type: "NUMBER", description: "Número (id) do registro." },
+      alteracoes_json: { type: "STRING", description: "Objeto JSON só com os campos que mudam. Ex: {\"preco\":64.9}" },
+    }, required: ["recurso", "id", "alteracoes_json"] },
+  },
+  {
+    name: "buscar_registro",
+    description: "Procura registros pelo nome (ou código) para descobrir o id antes de propor uma alteração. Serve para qualquer recurso de propor_alterar_registro.",
+    parameters: { type: "OBJECT", properties: {
+      recurso: { type: "STRING", description: "Ex: produto, cliente, fornecedor, envio, ticket_sac, lead, negociacao_crm, tarefa_crm, transportadora, pedido (busca pelo id)." },
+      busca: { type: "STRING", description: "Parte do nome/título/código. Para pedido, o número." },
+    }, required: ["recurso", "busca"] },
+  },
+  {
+    name: "propor_fechamento_caixa",
+    description: "Cria uma PROPOSTA de fechamento de caixa de um mês já encerrado. Mostra totais, checklist e alertas; só fecha depois da confirmação com PIN. Depois de fechado, lançamentos financeiros daquele mês não podem mais ser alterados pela Aria.",
+    parameters: { type: "OBJECT", properties: {
+      competencia: { type: "STRING", description: "Mês a fechar, formato AAAA-MM." },
+      observacao: { type: "STRING", description: "Observação opcional registrada no fechamento." },
+    }, required: ["competencia"] },
+  },
+  {
+    name: "consultar_fechamentos_caixa",
+    description: "Lista os fechamentos de caixa já feitos (mês, saldo, pendências) e a situação de um mês específico, se informado.",
+    parameters: { type: "OBJECT", properties: { competencia: { type: "STRING", description: "AAAA-MM (opcional)." } } },
+  },
+  {
+    name: "gerar_relatorio_periodico",
+    description: "Gera o relatório QUINZENAL, MENSAL ou ANUAL com vendas, financeiro, estoque, logística, SAC, CRM, comparação com o período anterior e ALERTAS DE RISCO. Use para pedidos de relatório, balanço ou resumo do período.",
+    parameters: { type: "OBJECT", properties: {
+      tipo: { type: "STRING", description: "quinzenal, mensal ou anual." },
+      referencia: { type: "STRING", description: "Mensal/quinzenal: AAAA-MM. Anual: AAAA. Vazio = período atual." },
+      quinzena: { type: "NUMBER", description: "1 (dias 1–15) ou 2 (dia 16 em diante). Só para quinzenal." },
+    }, required: ["tipo"] },
   },
 ];
 
@@ -911,6 +959,99 @@ async function propor_criacao_campanha(args, tenantId, usuarioId) {
   };
 }
 
+// --- Escrita genérica em todos os setores (sempre via proposta + PIN) ---
+
+function lerJSON(v, nome) {
+  if (v && typeof v === "object") return { ok: v };
+  try { const o = JSON.parse(String(v)); return typeof o === "object" && o && !Array.isArray(o) ? { ok: o } : { erro: `${nome} precisa ser um objeto JSON.` }; }
+  catch { return { erro: `${nome} não é um JSON válido.` }; }
+}
+
+async function criarProposta(tenantId, usuarioId, tipo, parametros, resumo, analise, risco) {
+  const [r] = await pool.query(
+    `INSERT INTO aria_acoes (tenant_id, usuario_id, tipo, parametros, resumo, analise_impacto, nivel_risco, status)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 'pendente')`,
+    [tenantId, usuarioId, tipo, JSON.stringify(parametros), resumo, analise, risco]);
+  return {
+    proposta_criada: true, proposta_id: r.insertId, tipo, resumo, analise_impacto: analise, nivel_risco: risco,
+    instrucao_para_aria: "Apresente a proposta ao usuario e diga que ela so sera executada depois da confirmacao com o PIN. NUNCA diga que ja foi feita.",
+  };
+}
+
+async function propor_incluir_registro(args, tenantId, usuarioId) {
+  const j = lerJSON(args.dados_json ?? args.dados, "dados_json");
+  if (j.erro) return { erro: j.erro };
+  const v = await recursos.validar(args.recurso, "incluir", j.ok, tenantId);
+  if (v.erro) return { erro: v.erro };
+  const p = await recursos.preverInclusao(args.recurso, tenantId, v.dados, v.itens);
+  if (p.erro) return { erro: p.erro };
+  const analise = p.alertas.length ? "Alertas: " + p.alertas.join(" ") : "Nenhum risco identificado com base nos dados disponiveis.";
+  return criarProposta(tenantId, usuarioId, "registro_incluir", { recurso: args.recurso, dados: v.dados, itens: v.itens }, p.resumo, analise, p.risco);
+}
+
+async function propor_alterar_registro(args, tenantId, usuarioId) {
+  const id = Number(args.id);
+  if (!Number.isInteger(id) || id <= 0) return { erro: "id do registro é obrigatório." };
+  const j = lerJSON(args.alteracoes_json ?? args.alteracoes, "alteracoes_json");
+  if (j.erro) return { erro: j.erro };
+  const v = await recursos.validar(args.recurso, "alterar", j.ok, tenantId);
+  if (v.erro) return { erro: v.erro };
+  const p = await recursos.preverAlteracao(args.recurso, tenantId, id, v.dados);
+  if (p.erro) return { erro: p.erro };
+  const analise = p.alertas.length ? "Alertas: " + p.alertas.join(" ") : "Nenhum risco identificado com base nos dados disponiveis.";
+  return criarProposta(tenantId, usuarioId, "registro_alterar", { recurso: args.recurso, id, dados: v.dados }, p.resumo, analise, p.risco);
+}
+
+async function propor_fechamento_caixa(args, tenantId, usuarioId) {
+  const fc = require("../fechamentoCaixaService");
+  const prep = await fc.prepararFechamento(tenantId, args.competencia);
+  if (prep.bloqueio) return { erro: prep.bloqueio };
+  const r = prep.resumo;
+  const resumo = `Fechar o caixa de ${prep.competencia}: receitas R$ ${r.receita_total.toFixed(2)}, despesas pagas R$ ${r.despesas_pagas.toFixed(2)}, saldo R$ ${r.saldo.toFixed(2)}.`;
+  const analise = `Pedidos pagos: ${r.qtd_pedidos}. Despesas em aberto: R$ ${r.despesas_abertas.toFixed(2)}. A receber em aberto: R$ ${r.receber_aberto.toFixed(2)}.` +
+    (prep.checklist ? ` Checklist: ${prep.checklist.percentual_pronto}% pronto.` : "") +
+    (prep.alertas.length ? " Alertas: " + prep.alertas.join(" ") : " Nenhuma pendência encontrada.") +
+    " Depois de fechado, lançamentos financeiros deste mês não poderão mais ser alterados pela Aria.";
+  return criarProposta(tenantId, usuarioId, "fechamento_caixa", { competencia: prep.competencia, observacao: args.observacao || null }, resumo, analise, prep.risco);
+}
+
+async function consultar_fechamentos_caixa(args, tenantId) {
+  const fc = require("../fechamentoCaixaService");
+  if (args.competencia) { fc.validarCompetencia(args.competencia); return { competencia: args.competencia, fechamento: await fc.situacao(tenantId, args.competencia) || "ainda não fechado" }; }
+  return { fechamentos: await fc.listarFechamentos(tenantId) };
+}
+
+async function gerar_relatorio_periodico(args, tenantId) {
+  const rp = require("../relatorioPeriodicoService");
+  const d = await rp.gerar(tenantId, { tipo: String(args.tipo || "").toLowerCase(), ref: args.referencia, quinzena: args.quinzena });
+  const p = d.periodo;
+  const ref = p.tipo === "anual" ? p.inicio.slice(0, 4) : p.inicio.slice(0, 7);
+  return {
+    periodo: p.titulo, de: p.inicio, ate: p.fim, nivel_risco: d.nivel_risco, resumo: d.resumo,
+    vendas: d.vendas, financeiro: d.financeiro, comparativo_com_periodo_anterior: d.comparativo,
+    top_produtos: d.top_produtos, estoque: d.estoque, logistica: d.logistica, sac: d.sac, crm: d.crm, fechamento: d.fechamento,
+    alertas: d.alertas.slice(0, 12).map(a => ({ severidade: a.severidade, area: a.area, titulo: a.titulo, detalhe: a.detalhe, acao: a.acao_sugerida })),
+    secoes_indisponiveis: d.indisponiveis,
+    pagina_completa: `/relatorios-periodicos/${p.tipo}?ref=${ref}${p.quinzena ? `&quinzena=${p.quinzena}` : ""}`,
+    instrucao_para_aria: "Resuma o relatorio com os numeros reais, destaque os alertas criticos primeiro e cite a pagina_completa para ver o relatorio detalhado e baixar em PDF. Nao invente dados que nao estejam aqui.",
+  };
+}
+
+async function buscar_registro(args, tenantId) {
+  const r = recursos.RECURSOS[args.recurso];
+  if (!r) return { erro: `Recurso '${args.recurso}' não existe. Use: ${Object.keys(recursos.RECURSOS).join(", ")}.` };
+  const busca = String(args.busca || "").trim();
+  if (!busca) return { erro: "Informe o que procurar." };
+  if (args.recurso === "pedido") {
+    const [rows] = await pool.query("SELECT id, status, total, created_at FROM orders WHERE tenant_id = ? AND id = ?", [tenantId, Number(busca) || 0]);
+    return { encontrados: rows };
+  }
+  if (!r.nome) return { erro: "Este recurso não tem busca por nome; informe o id." };
+  const [rows] = await pool.query(`SELECT * FROM ${r.tabela} WHERE tenant_id = ? AND ${r.nome} LIKE ? ORDER BY id DESC LIMIT 10`, [tenantId, `%${busca}%`]);
+  const campos = ["id", r.nome, "status", "sku", "preco", "estoque", "email", "valor", "estagio"].filter((c, i, a) => a.indexOf(c) === i);
+  return { encontrados: rows.map(x => Object.fromEntries(campos.filter(c => c in x).map(c => [c, x[c]]))) };
+}
+
 const executores = {
   consultar_estoque,
   consultar_pedidos,
@@ -943,6 +1084,12 @@ const executores = {
   marketing_planejar_aquisicao,
   propor_estrategia_marketing,
   propor_criacao_campanha,
+  propor_incluir_registro,
+  propor_alterar_registro,
+  propor_fechamento_caixa,
+  consultar_fechamentos_caixa,
+  gerar_relatorio_periodico,
+  buscar_registro,
 };
 
 async function executarFerramenta(nome, args, tenantId, usuarioId) {

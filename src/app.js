@@ -58,6 +58,7 @@ app.use("/api/integrations", integrationRoutes);
 app.use("/api/webhooks/automation", require("./automation/routes/automationWebhookRoutes"));
 app.use("/api/webhooks",     webhookRoutes);
 app.use("/api/reports",      reportRoutes);
+app.use("/api/relatorios-periodicos", require("./routes/relatoriosPeriodicosRoutes"));
 app.use("/api/tenants",      tenantRoutes);
 app.use("/api/plans",        planRoutes);
 app.use("/api/marketing",    require("./services/marketingSchema").middleware);

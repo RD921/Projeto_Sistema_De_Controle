@@ -26,11 +26,16 @@ exports.confirmarAcao = async (req, res) => {
       return res.status(410).json({ error: "Esta proposta expirou. Peça para a Aria gerar a proposta novamente." });
     }
 
-    // Propostas de marketing só podem ser confirmadas por quem pode editar o Marketing (admin sempre pode)
-    if (["estrategia_marketing", "criacao_campanha"].includes(acao.tipo) && req.user.role !== "admin") {
+    // Quem confirma precisa ter a mesma permissão que o painel exige para aquela área (admin sempre pode)
+    const parametrosPrevios = typeof acao.parametros === "string" ? JSON.parse(acao.parametros) : acao.parametros;
+    let chavePermissao = null;
+    if (["estrategia_marketing", "criacao_campanha"].includes(acao.tipo)) chavePermissao = "marketing.editar";
+    else if (["lancamento_financeiro", "fechamento_caixa"].includes(acao.tipo)) chavePermissao = "financeiro.editar";
+    else if (["registro_incluir", "registro_alterar"].includes(acao.tipo)) chavePermissao = require("../services/ai/recursosAria").permissaoDe(parametrosPrevios?.recurso);
+    if (chavePermissao && req.user.role !== "admin") {
       const [[perm]] = await pool.query(
-        `SELECT up.user_id FROM user_permissions up JOIN permissions p ON p.id = up.permission_id WHERE up.user_id = ? AND p.chave = 'marketing.editar'`, [req.user.id]);
-      if (!perm) return res.status(403).json({ error: "Você não tem permissão para confirmar ações de Marketing (marketing.editar)." });
+        `SELECT up.user_id FROM user_permissions up JOIN permissions p ON p.id = up.permission_id WHERE up.user_id = ? AND p.chave = ?`, [req.user.id, chavePermissao]);
+      if (!perm) return res.status(403).json({ error: `Você não tem permissão para confirmar esta ação (${chavePermissao}).` });
     }
 
     const [[usuario]] = await pool.query("SELECT id, nome, aria_pin_hash FROM users WHERE id = ? AND tenant_id = ?", [req.user.id, req.tenant_id]);
@@ -61,6 +66,16 @@ exports.confirmarAcao = async (req, res) => {
         break;
       case "criacao_campanha":
         resultado = await executarCriacaoCampanha(parametros, req.tenant_id, req.user.id);
+        break;
+      case "registro_incluir":
+        resultado = await require("../services/ai/recursosAria").executarInclusao(parametros.recurso, req.tenant_id, req.user.id, parametros.dados, parametros.itens);
+        break;
+      case "registro_alterar":
+        resultado = await require("../services/ai/recursosAria").executarAlteracao(parametros.recurso, req.tenant_id, req.user.id, parametros.id, parametros.dados);
+        break;
+      case "fechamento_caixa":
+        resultado = await require("../services/fechamentoCaixaService").fecharCaixa(req.tenant_id, req.user.id, parametros.competencia, parametros.observacao);
+        resultado.mensagem = `Caixa de ${parametros.competencia} fechado.`;
         break;
       default:
         return res.status(400).json({ error: `Tipo de ação desconhecido: ${acao.tipo}` });
