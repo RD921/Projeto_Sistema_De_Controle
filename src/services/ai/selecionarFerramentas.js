@@ -44,8 +44,7 @@ const GRUPOS = [
 ];
 
 // Quando a pergunta não bate com nada (ex: "como está meu negócio?"):
-const PADRAO = ["consultar_estoque", "consultar_pedidos", "consultar_financeiro", "consultar_clientes",
-  "consultar_produtos_mais_vendidos", "consultar_vendas_por_canal"];
+const PADRAO = ["consultar_pedidos", "consultar_financeiro", "consultar_estoque"];
 
 function normalizar(texto) {
   return String(texto || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");

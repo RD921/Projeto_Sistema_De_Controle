@@ -61,6 +61,8 @@ function respostaRapida(mensagens) {
   const t = ultima.text.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, "").trim();
   if (/^(ola|oi|oie|ei|opa|e ai|bom dia|boa tarde|boa noite|hello|hey)( aria)?$/.test(t))
     return "Olá! Sou a Aria. Posso consultar vendas, estoque, financeiro, clientes e relatórios, e preparar inclusões e alterações para você confirmar com o PIN. O que você precisa?";
+  if (/^(o que (voce|vc) (faz|pode fazer|consegue fazer)|o que (voce|vc) sabe fazer|como (voce|vc) (pode|consegue) (me )?ajudar|como funciona|ajuda|me ajuda|quais sao (os )?(seus )?(comandos|recursos|funcoes)|para que (voce )?serve)$/.test(t))
+    return "Eu sou a Aria, assistente do EcomFlow. Posso:\n• Consultar dados reais: vendas, pedidos, estoque, financeiro, clientes, CRM, marketing, logística e SAC.\n• Gerar relatórios quinzenal, mensal e anual com alertas de risco.\n• Preparar inclusões e alterações em qualquer setor (produtos, clientes, pedidos, lançamentos, CRM, tickets, fornecedores, envios), propor o fechamento de caixa do mês, criar campanhas em rascunho e automações.\n\nEu nunca gravo nada sozinha: toda alteração vira uma proposta com análise de impacto e só vale depois que você confirma com o seu PIN. E não excluo nada.\n\nExperimente: \"quanto vendi este mês?\", \"gere o relatório mensal\" ou \"cadastre o cliente Maria, e-mail maria@x.com\".";
   if (/^(obrigad[oa]|valeu|show|ok|certo|beleza|blz)( aria)?$/.test(t)) return "Por nada! Se precisar de mais alguma coisa, é só chamar.";
   return null;
 }
