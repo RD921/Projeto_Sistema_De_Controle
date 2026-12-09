@@ -528,6 +528,16 @@ export default function Relatorios() {
             {s.label}
           </button>
         ))}
+        {[["quinzenal", "Quinzenal"], ["mensal", "Mensal"], ["anual", "Anual"]].map(([id, label]) => (
+          <button
+            key={id}
+            onClick={() => navigate(`/relatorios-periodicos/${id}`)}
+            style={{ background: "none", color: cor.accent || cor.textMuted, border: `1px dashed ${cor.border}`, borderRadius: 8, padding: "7px 16px", fontSize: 12.5, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}
+            title="Relatório com alertas de risco"
+          >
+            {label} + alertas
+          </button>
+        ))}
       </div>
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", flexWrap: "wrap", gap: 12 }}>

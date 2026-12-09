@@ -34,6 +34,13 @@ const GRUPOS = [
     ferramentas: ["propor_emissao_nota_fiscal", "consultar_pedidos"] },
   { re: /automa/,
     ferramentas: ["propor_criacao_automacao"] },
+  // Escrever em qualquer setor (a Aria só propõe; o PIN confirma)
+  { re: /inclu|cadastr|\bcri(e|ar|a)\b|adicion|registr|\bnov[oa]s?\b|alter|atualiz|\bmud(e|ar|a)\b|edit|troc|corrij|corrig|ajust|\bmarc(ar|e)\b|cancel|reajust|\babr(a|ir)\b/,
+    ferramentas: ["propor_incluir_registro", "propor_alterar_registro", "buscar_registro"] },
+  { re: /relatorio|quinzen|mensal|anual|balanco|balanc|resumo do (mes|ano)|alertas? de risco/,
+    ferramentas: ["gerar_relatorio_periodico"] },
+  { re: /\bfech(e|ar|a|amentos?)\b|\bencerr(e|ar|a)\b/,
+    ferramentas: ["propor_fechamento_caixa", "consultar_fechamentos_caixa", "consultar_financeiro"] },
 ];
 
 // Quando a pergunta não bate com nada (ex: "como está meu negócio?"):
@@ -41,7 +48,7 @@ const PADRAO = ["consultar_estoque", "consultar_pedidos", "consultar_financeiro"
   "consultar_produtos_mais_vendidos", "consultar_vendas_por_canal"];
 
 function normalizar(texto) {
-  return String(texto || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  return String(texto || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 
 function selecionarFerramentas(declaracoes = [], contents = []) {
