@@ -58,8 +58,9 @@ function selecionarFerramentas(declaracoes = [], contents = []) {
   for (const c of contents) {
     for (const p of c.parts || []) {
       if (p.functionCall?.name) jaUsadas.add(p.functionCall.name);
-      // ignora o texto longo das instruções do sistema; só importa o que o usuário escreveu
-      if (c.role === "user" && typeof p.text === "string" && p.text.length < 1500 && !/^\s*Você é Aria/.test(p.text)) textos.push(p.text);
+      // ignora as instruções do sistema; só importa o que o usuário escreveu.
+      // Pedido longo: o assunto está no começo, então lê só os primeiros 700 caracteres.
+      if (c.role === "user" && typeof p.text === "string" && !/^\s*Você é Aria/.test(p.text)) textos.push(p.text.slice(0, 700));
     }
   }
   const conversa = normalizar(textos.slice(-3).join(" "));
