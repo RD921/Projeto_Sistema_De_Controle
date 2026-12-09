@@ -56,7 +56,7 @@ function configOllama() {
     // Qwen3 pensa por padrão (lento). Desligamos, a menos que o .env peça o contrário.
     think: process.env.OLLAMA_THINK
       ? String(process.env.OLLAMA_THINK).toLowerCase() === "true"
-      : (/qwen3/i.test(modelo) && !/instruct/i.test(modelo) ? false : undefined),
+      : (/qwen3/i.test(modelo) ? false : undefined),
   };
 }
 
@@ -129,7 +129,7 @@ async function chamarOllama({ mensagens, ferramentas, json }) {
     messages: mensagens,
     stream: false,
     keep_alive: cfg.keepAlive,
-    options: { num_ctx: cfg.numCtx, temperature: 0.2 },
+    options: { num_ctx: cfg.numCtx, temperature: 0.2, num_predict: parseInt(process.env.OLLAMA_NUM_PREDICT, 10) || 700 },
   };
   if (ferramentas && ferramentas.length) corpo.tools = ferramentas;
   if (json) corpo.format = "json";
@@ -150,6 +150,22 @@ async function chamarOllama({ mensagens, ferramentas, json }) {
     throw err;
   }
 }
+
+// Carrega o modelo na memória ao ligar a API, para a 1ª pergunta não pagar o tempo de carga.
+async function aquecerOllama() {
+  if (!usaOllama()) return false;
+  const cfg = configOllama();
+  try {
+    await axios.post(`${cfg.url}/api/generate`, { model: cfg.modelo, keep_alive: cfg.keepAlive, options: { num_ctx: cfg.numCtx } }, { timeout: cfg.timeout });
+    console.log(`[IA] Modelo ${cfg.modelo} carregado e pronto.`);
+    return true;
+  } catch (err) {
+    console.log(`[IA] Não consegui pré-carregar o modelo (${err.message}). Ele carrega na primeira pergunta.`);
+    return false;
+  }
+}
+exports.aquecerOllama = aquecerOllama;
+exports.usaOllama = usaOllama;
 
 async function textoDoPDF(base64) {
   // Modelo local não lê PDF direto; extraímos o texto. Precisa do pacote opcional: npm install pdf-parse

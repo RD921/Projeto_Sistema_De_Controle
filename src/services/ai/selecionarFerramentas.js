@@ -60,7 +60,7 @@ function selecionarFerramentas(declaracoes = [], contents = []) {
     for (const p of c.parts || []) {
       if (p.functionCall?.name) jaUsadas.add(p.functionCall.name);
       // ignora o texto longo das instruções do sistema; só importa o que o usuário escreveu
-      if (c.role === "user" && typeof p.text === "string" && p.text.length < 1500) textos.push(p.text);
+      if (c.role === "user" && typeof p.text === "string" && p.text.length < 1500 && !/^\s*Você é Aria/.test(p.text)) textos.push(p.text);
     }
   }
   const conversa = normalizar(textos.slice(-3).join(" "));
