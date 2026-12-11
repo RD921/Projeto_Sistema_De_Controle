@@ -31,7 +31,7 @@ exports.confirmarAcao = async (req, res) => {
     let chavePermissao = null;
     if (["estrategia_marketing", "criacao_campanha"].includes(acao.tipo)) chavePermissao = "marketing.editar";
     else if (["lancamento_financeiro", "fechamento_caixa"].includes(acao.tipo)) chavePermissao = "financeiro.editar";
-    else if (["registro_incluir", "registro_alterar"].includes(acao.tipo)) chavePermissao = require("../services/ai/recursosAria").permissaoDe(parametrosPrevios?.recurso);
+    else if (["registro_incluir", "registro_incluir_lote", "registro_alterar"].includes(acao.tipo)) chavePermissao = require("../services/ai/recursosAria").permissaoDe(parametrosPrevios?.recurso);
     if (chavePermissao && req.user.role !== "admin") {
       const [[perm]] = await pool.query(
         `SELECT up.user_id FROM user_permissions up JOIN permissions p ON p.id = up.permission_id WHERE up.user_id = ? AND p.chave = ?`, [req.user.id, chavePermissao]);
@@ -70,6 +70,16 @@ exports.confirmarAcao = async (req, res) => {
       case "registro_incluir":
         resultado = await require("../services/ai/recursosAria").executarInclusao(parametros.recurso, req.tenant_id, req.user.id, parametros.dados, parametros.itens);
         break;
+      case "registro_incluir_lote": {
+        const rec = require("../services/ai/recursosAria");
+        let ok = 0; const falhas = [];
+        for (const reg of parametros.registros || []) {
+          try { await rec.executarInclusao(parametros.recurso, req.tenant_id, req.user.id, reg, undefined); ok++; }
+          catch (e) { falhas.push(`${reg.nome}: ${e.code === "ER_DUP_ENTRY" ? "SKU ou nome já existe" : e.message}`); }
+        }
+        resultado = { incluidos: ok, falhas, mensagem: `${ok} produto(s) incluído(s)${falhas.length ? `; ${falhas.length} falharam: ${falhas.slice(0, 5).join("; ")}` : ""}.` };
+        break;
+      }
       case "registro_alterar":
         resultado = await require("../services/ai/recursosAria").executarAlteracao(parametros.recurso, req.tenant_id, req.user.id, parametros.id, parametros.dados);
         break;

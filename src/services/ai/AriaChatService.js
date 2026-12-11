@@ -1,6 +1,7 @@
 const gemini = require("../geminiService");
 const pool = require("../../config/db");
-const { toolDeclarations, executarFerramenta } = require("./businessTools");
+const { toolDeclarations, executarFerramenta, criarProposta } = require("./businessTools");
+const listaProdutos = require("./listaProdutos");
 const { perfilParaAria } = require("../onboardingIAService");
 
 const DESCRICAO_DETALHAMENTO = {
@@ -70,6 +71,17 @@ function respostaRapida(mensagens) {
 async function chat(tenantId, mensagens = [], usuarioId = null) {
   const rapida = respostaRapida(mensagens);
   if (rapida) return { texto: rapida, acaoProposta: null };
+
+  // Lista de produtos com valores colada no chat: lida por código, valor ao lado de cada nome.
+  const ultimaDoUsuario = [...mensagens].reverse().find(m => m.role === "user" && typeof m.text === "string");
+  if (ultimaDoUsuario && listaProdutos.pareceLista(ultimaDoUsuario.text)) {
+    const r = await listaProdutos.prepararProposta(ultimaDoUsuario.text, tenantId, criarProposta, usuarioId);
+    const p = r.proposta;
+    return {
+      texto: r.texto,
+      acaoProposta: p ? { proposta_id: p.proposta_id, tipo: p.tipo, resumo: p.resumo, analise_impacto: p.analise_impacto, nivel_risco: p.nivel_risco } : null,
+    };
+  }
 
   let comportamento = null;
   try {

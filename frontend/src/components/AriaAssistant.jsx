@@ -150,8 +150,8 @@ export default function AriaAssistant({ idioma = "pt" }) {
                         </span>
                       )}
                     </div>
-                    <p style={{ margin: "0 0 6px", fontSize: 12.5, color: "#1d1d1f" }}>{m.acao.resumo}</p>
-                    <p style={{ margin: "0 0 10px", fontSize: 11.5, color: "#6e6e73" }}>{m.acao.analise_impacto}</p>
+                    <p style={{ margin: "0 0 6px", fontSize: 12.5, color: "#1d1d1f", whiteSpace: "pre-wrap", maxHeight: 220, overflowY: "auto" }}>{m.acao.resumo}</p>
+                    <p style={{ margin: "0 0 10px", fontSize: 11.5, color: "#6e6e73", whiteSpace: "pre-wrap" }}>{m.acao.analise_impacto}</p>
 
                     {m.acao.status === "pendente" && (
                       <>

@@ -1102,4 +1102,4 @@ async function executarFerramenta(nome, args, tenantId, usuarioId) {
   }
 }
 
-module.exports = { toolDeclarations, executarFerramenta };
+module.exports = { toolDeclarations, executarFerramenta, criarProposta };
