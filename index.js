@@ -18,4 +18,5 @@ app.listen(PORT, () => {
   crmTasksCron.init();
   sacSlaCron.init();
   marketingCentralCron.init();
+  require("./src/services/geminiService").aquecerOllama();
 });

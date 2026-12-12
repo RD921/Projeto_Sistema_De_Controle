@@ -141,7 +141,7 @@ const RECURSOS = {
 // Mesma chave que as rotas do painel exigem (admin sempre passa). Recurso sem chave = qualquer usuário logado,
 // como já acontece hoje em Clientes e Pedidos.
 const PERMISSOES = {
-  produto: "produtos.editar", ajuste_estoque: "produtos.editar", lancamento_financeiro: "financeiro.editar",
+  lancamento_financeiro: "financeiro.editar",
   negociacao_crm: "crm.editar", tarefa_crm: "crm.editar", lead: "marketing.editar", ticket_sac: "sac.editar",
   fornecedor: "logistica.editar", envio: "logistica.editar", transportadora: "logistica.editar",
 };

@@ -972,6 +972,15 @@ async function criarProposta(tenantId, usuarioId, tipo, parametros, resumo, anal
     `INSERT INTO aria_acoes (tenant_id, usuario_id, tipo, parametros, resumo, analise_impacto, nivel_risco, status)
      VALUES (?, ?, ?, ?, ?, ?, ?, 'pendente')`,
     [tenantId, usuarioId, tipo, JSON.stringify(parametros), resumo, analise, risco]);
+  // Registro de auditoria: a cadeia fica completa (propôs -> confirmou/negou). Nunca trava a proposta.
+  try {
+    const [[u]] = await pool.query("SELECT nome FROM users WHERE id = ?", [usuarioId]);
+    await require("../auditService").registrar({
+      tenantId, usuarioId, usuarioNome: u?.nome,
+      acao: `Aria propôs (aguardando PIN): ${String(resumo).split("\n")[0].slice(0, 200)}`, origem: "Assistente Aria",
+      valorNovo: `proposta #${r.insertId} · risco ${risco}`,
+    });
+  } catch { /* auditoria não deve travar */ }
   return {
     proposta_criada: true, proposta_id: r.insertId, tipo, resumo, analise_impacto: analise, nivel_risco: risco,
     instrucao_para_aria: "Apresente a proposta ao usuario e diga que ela so sera executada depois da confirmacao com o PIN. NUNCA diga que ja foi feita.",
@@ -1102,4 +1111,4 @@ async function executarFerramenta(nome, args, tenantId, usuarioId) {
   }
 }
 
-module.exports = { toolDeclarations, executarFerramenta };
+module.exports = { toolDeclarations, executarFerramenta, criarProposta };

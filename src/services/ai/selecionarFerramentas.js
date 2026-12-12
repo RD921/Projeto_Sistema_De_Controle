@@ -44,8 +44,7 @@ const GRUPOS = [
 ];
 
 // Quando a pergunta não bate com nada (ex: "como está meu negócio?"):
-const PADRAO = ["consultar_estoque", "consultar_pedidos", "consultar_financeiro", "consultar_clientes",
-  "consultar_produtos_mais_vendidos", "consultar_vendas_por_canal"];
+const PADRAO = ["consultar_pedidos", "consultar_financeiro", "consultar_estoque"];
 
 function normalizar(texto) {
   return String(texto || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -59,8 +58,9 @@ function selecionarFerramentas(declaracoes = [], contents = []) {
   for (const c of contents) {
     for (const p of c.parts || []) {
       if (p.functionCall?.name) jaUsadas.add(p.functionCall.name);
-      // ignora o texto longo das instruções do sistema; só importa o que o usuário escreveu
-      if (c.role === "user" && typeof p.text === "string" && p.text.length < 1500) textos.push(p.text);
+      // ignora as instruções do sistema; só importa o que o usuário escreveu.
+      // Pedido longo: o assunto está no começo, então lê só os primeiros 700 caracteres.
+      if (c.role === "user" && typeof p.text === "string" && !/^\s*Você é Aria/.test(p.text)) textos.push(p.text.slice(0, 700));
     }
   }
   const conversa = normalizar(textos.slice(-3).join(" "));

@@ -1,6 +1,7 @@
 const gemini = require("../geminiService");
 const pool = require("../../config/db");
-const { toolDeclarations, executarFerramenta } = require("./businessTools");
+const { toolDeclarations, executarFerramenta, criarProposta } = require("./businessTools");
+const listaProdutos = require("./listaProdutos");
 const { perfilParaAria } = require("../onboardingIAService");
 
 const DESCRICAO_DETALHAMENTO = {
@@ -44,7 +45,44 @@ Quando apresentar números, seja específico (nomes de produtos, valores em R$, 
 Se identificar algo que pareça um risco (ex: estoque baixo em produto com muitas vendas) mesmo sem o usuário ter perguntado diretamente sobre isso, pode mencionar como alerta, mas apenas com base nos dados que você de fato consultou.`;
 }
 
+// Prompt enxuto para modelos locais (processador): mesmas regras, menos texto.
+function montarSystemCompacto(comportamento) {
+  const detalhamento = DESCRICAO_DETALHAMENTO[comportamento?.nivel_detalhamento] || DESCRICAO_DETALHAMENTO.equilibrado;
+  const comunicacao = DESCRICAO_COMUNICACAO[comportamento?.forma_comunicacao] || DESCRICAO_COMUNICACAO.direta;
+  return `Você é Aria, assistente executiva do EcomFlow (gestão de e-commerce). Responda em português do Brasil. ${detalhamento} ${comunicacao}
+Use as ferramentas para dados reais; nunca invente números, produtos ou valores. Se faltar dado, diga o que falta. Informe o período usado nos filtros. Cite nomes e valores em R$.
+Você PROPÕE alterações (ferramentas propor_*): incluir/alterar registros, lançamentos, fechamento de caixa, nota fiscal, automação, campanhas. Você não exclui nada e NUNCA grava direto: toda proposta precisa da confirmação do usuário com o PIN, fora do chat. Após propor, diga "Preparei a proposta abaixo, ela ainda precisa da sua confirmação com o PIN" e nunca "feito" ou "criei". Se a ferramenta devolver erro, explique e pergunte o que falta. Não invente ids, valores ou datas; pergunte antes. Nota fiscal e automação: a execução automática ainda depende de integração; avise.
+Relatórios quinzenal/mensal/anual e alertas: gerar_relatorio_periodico (alertas críticos primeiro). Fechamento de caixa: consultar_fechamentos_caixa e propor_fechamento_caixa.`;
+}
+
+// Cumprimentos e agradecimentos não precisam do modelo.
+function respostaRapida(mensagens) {
+  const ultima = [...mensagens].reverse().find(m => m.role === "user" && typeof m.text === "string");
+  if (!ultima) return null;
+  const t = ultima.text.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, "").trim();
+  if (/^(ola|oi|oie|ei|opa|e ai|bom dia|boa tarde|boa noite|hello|hey)( aria)?$/.test(t))
+    return "Olá! Sou a Aria. Posso consultar vendas, estoque, financeiro, clientes e relatórios, e preparar inclusões e alterações para você confirmar com o PIN. O que você precisa?";
+  if (/^(o que (voce|vc) (faz|pode fazer|consegue fazer)|o que (voce|vc) sabe fazer|como (voce|vc) (pode|consegue) (me )?ajudar|como funciona|ajuda|me ajuda|quais sao (os )?(seus )?(comandos|recursos|funcoes)|para que (voce )?serve)$/.test(t))
+    return "Eu sou a Aria, assistente do EcomFlow. Posso:\n• Consultar dados reais: vendas, pedidos, estoque, financeiro, clientes, CRM, marketing, logística e SAC.\n• Gerar relatórios quinzenal, mensal e anual com alertas de risco.\n• Preparar inclusões e alterações em qualquer setor (produtos, clientes, pedidos, lançamentos, CRM, tickets, fornecedores, envios), propor o fechamento de caixa do mês, criar campanhas em rascunho e automações.\n\nEu nunca gravo nada sozinha: toda alteração vira uma proposta com análise de impacto e só vale depois que você confirma com o seu PIN. E não excluo nada.\n\nExperimente: \"quanto vendi este mês?\", \"gere o relatório mensal\" ou \"cadastre o cliente Maria, e-mail maria@x.com\".";
+  if (/^(obrigad[oa]|valeu|show|ok|certo|beleza|blz)( aria)?$/.test(t)) return "Por nada! Se precisar de mais alguma coisa, é só chamar.";
+  return null;
+}
+
 async function chat(tenantId, mensagens = [], usuarioId = null) {
+  const rapida = respostaRapida(mensagens);
+  if (rapida) return { texto: rapida, acaoProposta: null };
+
+  // Lista de produtos com valores colada no chat: lida por código, valor ao lado de cada nome.
+  const ultimaDoUsuario = [...mensagens].reverse().find(m => m.role === "user" && typeof m.text === "string");
+  if (ultimaDoUsuario && listaProdutos.pareceLista(ultimaDoUsuario.text)) {
+    const r = await listaProdutos.prepararProposta(ultimaDoUsuario.text, tenantId, criarProposta, usuarioId);
+    const p = r.proposta;
+    return {
+      texto: r.texto,
+      acaoProposta: p ? { proposta_id: p.proposta_id, tipo: p.tipo, resumo: p.resumo, analise_impacto: p.analise_impacto, nivel_risco: p.nivel_risco } : null,
+    };
+  }
+
   let comportamento = null;
   try {
     const [[row]] = await pool.query("SELECT nivel_detalhamento, forma_comunicacao FROM ai_settings WHERE tenant_id = ?", [tenantId]);
@@ -55,11 +93,12 @@ async function chat(tenantId, mensagens = [], usuarioId = null) {
 
   // Como a empresa funciona (respostas do onboarding, texto do cliente e resumo do PDF)
   const perfilEmpresa = await perfilParaAria(tenantId);
-  const systemInstruction = montarSystemInstruction(comportamento) + perfilEmpresa;
+  const systemInstruction = (gemini.usaOllama && gemini.usaOllama() ? montarSystemCompacto(comportamento) : montarSystemInstruction(comportamento)) + perfilEmpresa;
 
   // Ignora qualquer mensagem sem texto válido (evita mandar uma "parte" vazia
   // pro Gemini, que rejeita com erro 400 nesse caso).
-  const contents = mensagens
+  const historico = gemini.usaOllama && gemini.usaOllama() ? mensagens.slice(-8) : mensagens;
+  const contents = historico
     .filter(m => typeof m.text === "string" && m.text.trim().length > 0)
     .map(m => ({
       role: m.role === "user" ? "user" : "model",
