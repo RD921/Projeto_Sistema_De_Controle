@@ -24,3 +24,6 @@ copiar-banco.js
 ecomflow.sql
 rodar_migrations.ps1
 *.sql.bak
+
+# Backups do banco (contêm dados sensíveis)
+backups/
