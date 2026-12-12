@@ -4,6 +4,8 @@
  *
  *   node scripts/backup-banco.js                 -> backups/<banco>-AAAA-MM-DD_HH-MM.sql
  *   node scripts/backup-banco.js minha-pasta     -> grava em outra pasta
+ *   node scripts/backup-banco.js --so-estrutura  -> só a estrutura (tabelas, chaves, índices, gatilhos), sem dados.
+ *                                                   Gera um arquivo legível com o desenho completo do banco.
  *
  * Inclui tudo que a ARIA cadastrou, o histórico de propostas (aria_acoes), as configurações
  * da ARIA e os hashes de PIN/senha. Por isso o arquivo é SENSÍVEL: guarde em lugar seguro.
@@ -16,6 +18,8 @@ const mysql = require("mysql2/promise");
 
 const BANCO = process.env.DB_NAME || "ecomflow";
 const LOTE = 200;
+const SO_ESTRUTURA = process.argv.includes("--so-estrutura");
+const ARGS = process.argv.slice(2).filter(a => !a.startsWith("--"));
 
 (async () => {
   const conn = await mysql.createConnection({
@@ -24,10 +28,10 @@ const LOTE = 200;
     ssl: String(process.env.DB_SSL || "").toLowerCase() === "true" ? { rejectUnauthorized: false } : undefined,
     dateStrings: true, supportBigNumbers: true, bigNumberStrings: true, multipleStatements: false,
   });
-  const dir = path.resolve(process.argv[2] || "backups");
+  const dir = path.resolve(ARGS[0] || "backups");
   fs.mkdirSync(dir, { recursive: true });
   const d = new Date(), p2 = (n) => String(n).padStart(2, "0");
-  const arquivo = path.join(dir, `${BANCO}-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}-${p2(d.getMinutes())}.sql`);
+  const arquivo = path.join(dir, `${BANCO}${SO_ESTRUTURA ? "-estrutura" : ""}-${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}-${p2(d.getMinutes())}.sql`);
   const out = fs.createWriteStream(arquivo, { encoding: "utf8" });
   const w = (s) => out.write(s + "\n");
 
@@ -41,7 +45,7 @@ const LOTE = 200;
     const [[cr]] = await conn.query(`SHOW CREATE TABLE \`${n}\``);
     w(`DROP TABLE IF EXISTS \`${n}\`;`);
     w(cr["Create Table"] + ";\n");
-    const [linhas] = await conn.query(`SELECT * FROM \`${n}\``);
+    const [linhas] = SO_ESTRUTURA ? [[]] : await conn.query(`SELECT * FROM \`${n}\``);
     totalLinhas += linhas.length;
     for (let i = 0; i < linhas.length; i += LOTE) {
       const grupo = linhas.slice(i, i + LOTE);
@@ -60,6 +64,10 @@ const LOTE = 200;
     if (t !== "VIEW") continue;
     const [[cr]] = await conn.query(`SHOW CREATE VIEW \`${n}\``);
     w(`DROP VIEW IF EXISTS \`${n}\`;`); w(cr["Create View"].replace(/DEFINER=`[^`]*`@`[^`]*`\s*/i, "") + ";\n");
+  }
+  if (SO_ESTRUTURA) {
+    const [trg] = await conn.query("SELECT trigger_name n FROM information_schema.triggers WHERE trigger_schema = ? ORDER BY trigger_name", [BANCO]);
+    if (trg.length) w(`-- ${trg.length} gatilhos de isolamento entre empresas (trg_iso_*) são recriados por: node scripts/endurecer-banco.js\n`);
   }
   w("SET FOREIGN_KEY_CHECKS=1;\nSET UNIQUE_CHECKS=1;");
   await new Promise(r => out.end(r));
