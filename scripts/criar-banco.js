@@ -94,6 +94,7 @@ async function main() {
     ('sac.ver', 'Ver SAC', 'sac', 'Visualizar tickets e métricas do SAC'),
     ('sac.editar', 'Editar SAC', 'sac', 'Criar e atualizar tickets do SAC')`).catch(() => {});
   await executar(finais);   // endurecimento: roda depois que todas as tabelas existem
+  await require("./endurecer-banco").endurecer(conn, BANCO);   // gatilhos de isolamento entre empresas + CHECKs
   await conn.end();
   const [[{ n }]] = await pool.query("SELECT COUNT(*) n FROM information_schema.tables WHERE table_schema = ?", [BANCO]);
   console.log(`Pronto: ${n} tabelas em ${BANCO}.`);

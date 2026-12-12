@@ -29,6 +29,8 @@ const mysql = require("mysql2/promise");
   const sql = fs.readFileSync(arquivo, "utf8");
   // O arquivo tem um comando por bloco terminado em ";\n" no fim da linha.
   await conn.query(sql);
+  // O backup guarda tabelas e dados; as proteções (gatilhos de isolamento e CHECKs) são recriadas a partir do esquema.
+  await require("./endurecer-banco").endurecer(conn, destino, () => {});
   const [[{ n }]] = await conn.query("SELECT COUNT(*) n FROM information_schema.tables WHERE table_schema = ?", [destino]);
   await conn.end();
   console.log(`Restaurado em "${destino}": ${n} tabelas.`);
