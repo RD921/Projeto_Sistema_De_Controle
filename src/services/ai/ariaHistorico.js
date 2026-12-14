@@ -1,0 +1,110 @@
+// Histórico do chat da Aria: salva as mensagens no banco e processa a resposta em segundo plano,
+// para que ela continue (e fique guardada) mesmo com o balão fechado ou a página recarregada.
+const pool = require("../../config/db");
+const ariaChat = require("./AriaChatService");
+
+const DDL = `CREATE TABLE IF NOT EXISTS aria_mensagens (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  tenant_id INT NOT NULL,
+  usuario_id INT NOT NULL,
+  role ENUM('user','assistant') NOT NULL,
+  texto MEDIUMTEXT NOT NULL,
+  acao JSON NULL,
+  lida TINYINT(1) NOT NULL DEFAULT 1,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_aria_msg_usuario (tenant_id, usuario_id, id),
+  INDEX idx_aria_msg_nao_lidas (tenant_id, usuario_id, role, lida),
+  CONSTRAINT fk_aria_msg_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+)`;
+
+let pronta = false;
+async function garantirTabela() {
+  if (pronta) return;
+  await pool.query(DDL);
+  pronta = true;
+}
+
+const LIMITE_TEXTO = 8000;
+const CONTEXTO = 20;          // quantas mensagens recentes vão para a IA
+const TRAVA_MS = 20 * 60 * 1000; // se uma resposta travar, libera depois de 20 min
+const emProcesso = new Map();    // "tenant:usuario" -> momento em que começou
+
+const chave = (t, u) => `${t}:${u}`;
+const processando = (t, u) => {
+  const ini = emProcesso.get(chave(t, u));
+  if (!ini) return false;
+  if (Date.now() - ini > TRAVA_MS) { emProcesso.delete(chave(t, u)); return false; }
+  return true;
+};
+
+async function listar(tenantId, usuarioId, limite = 100) {
+  await garantirTabela();
+  const [rows] = await pool.query(
+    "SELECT id, role, texto, acao, lida, created_at FROM aria_mensagens WHERE tenant_id = ? AND usuario_id = ? ORDER BY id DESC LIMIT ?",
+    [tenantId, usuarioId, limite]);
+  rows.reverse();
+
+  // O estado real da proposta (pendente/confirmada/negada...) vem da tabela de ações.
+  const ids = rows.map(r => (typeof r.acao === "string" ? JSON.parse(r.acao) : r.acao)?.proposta_id).filter(Boolean);
+  let estados = {};
+  if (ids.length) {
+    const [acoes] = await pool.query(
+      "SELECT id, status, resultado FROM aria_acoes WHERE tenant_id = ? AND id IN (?)", [tenantId, ids]);
+    estados = Object.fromEntries(acoes.map(a => [a.id, a]));
+  }
+  const mensagens = rows.map(r => {
+    let acao = typeof r.acao === "string" ? JSON.parse(r.acao) : r.acao;
+    if (acao?.proposta_id) {
+      const e = estados[acao.proposta_id];
+      const resultado = e && (typeof e.resultado === "string" ? JSON.parse(e.resultado) : e.resultado);
+      acao = { ...acao, status: e ? e.status : "pendente", resultado: resultado || undefined };
+    }
+    return { id: r.id, role: r.role, text: r.texto, acao: acao || null, lida: !!r.lida, criada_em: r.created_at };
+  });
+  const [[c]] = await pool.query(
+    "SELECT COUNT(*) AS n FROM aria_mensagens WHERE tenant_id = ? AND usuario_id = ? AND role = 'assistant' AND lida = 0", [tenantId, usuarioId]);
+  return { mensagens, processando: processando(tenantId, usuarioId), nao_lidas: c.n };
+}
+
+async function marcarLidas(tenantId, usuarioId) {
+  await garantirTabela();
+  await pool.query("UPDATE aria_mensagens SET lida = 1 WHERE tenant_id = ? AND usuario_id = ? AND role = 'assistant' AND lida = 0", [tenantId, usuarioId]);
+}
+
+async function salvar(tenantId, usuarioId, role, texto, acao, lida) {
+  await pool.query(
+    "INSERT INTO aria_mensagens (tenant_id, usuario_id, role, texto, acao, lida) VALUES (?,?,?,?,?,?)",
+    [tenantId, usuarioId, role, String(texto).slice(0, 60000), acao ? JSON.stringify(acao) : null, lida ? 1 : 0]);
+}
+
+async function processar(tenantId, usuarioId) {
+  try {
+    const [recentes] = await pool.query(
+      "SELECT role, texto FROM aria_mensagens WHERE tenant_id = ? AND usuario_id = ? ORDER BY id DESC LIMIT ?",
+      [tenantId, usuarioId, CONTEXTO]);
+    const mensagens = recentes.reverse().map(r => ({ role: r.role, text: r.texto }));
+    const { texto, acaoProposta } = await ariaChat.chat(tenantId, mensagens, usuarioId);
+    await salvar(tenantId, usuarioId, "assistant", texto, acaoProposta ? { ...acaoProposta } : null, false);
+  } catch (err) {
+    console.error("[ARIA CHAT ERROR]", err.message);
+    try { await salvar(tenantId, usuarioId, "assistant", "Erro ao conectar. Tente novamente.", null, false); } catch {}
+  } finally {
+    emProcesso.delete(chave(tenantId, usuarioId));
+  }
+}
+
+// Grava a mensagem do usuário e devolve na hora; a resposta é gerada em segundo plano.
+async function enviar(tenantId, usuarioId, texto) {
+  await garantirTabela();
+  const t = String(texto || "").trim();
+  if (!t) { const e = new Error("Mensagem vazia"); e.status = 400; throw e; }
+  if (t.length > LIMITE_TEXTO) { const e = new Error(`Mensagem muito longa (máximo ${LIMITE_TEXTO} caracteres)`); e.status = 400; throw e; }
+  if (processando(tenantId, usuarioId)) { const e = new Error("A Aria ainda está respondendo a mensagem anterior."); e.status = 409; throw e; }
+  emProcesso.set(chave(tenantId, usuarioId), Date.now());
+  try {
+    await salvar(tenantId, usuarioId, "user", t, null, true);
+  } catch (err) { emProcesso.delete(chave(tenantId, usuarioId)); throw err; }
+  setImmediate(() => { processar(tenantId, usuarioId); });
+}
+
+module.exports = { listar, enviar, marcarLidas, garantirTabela };

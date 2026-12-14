@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import api from "../api";
 
 const TRADUCOES_ARIA = {
@@ -19,29 +19,81 @@ export default function AriaAssistant({ idioma = "pt" }) {
   const [ariaHover, setAriaHover] = useState(false);
   const [mensagens, setMensagens] = useState([{ role: "assistant", text: t.saudacao }]);
   const [input, setInput] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [aguardando, setAguardando] = useState(false);
+  const [naoLidas, setNaoLidas] = useState(0);
   const [pinInputs, setPinInputs] = useState({});
   const [processando, setProcessando] = useState({});
   const bottomRef = useRef(null);
+  const abertoRef = useRef(false);
+  const logado = !!localStorage.getItem("token");
+  const loading = aguardando;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [mensagens]);
+  }, [mensagens, ariaOpen]);
+
+  useEffect(() => { abertoRef.current = ariaOpen; }, [ariaOpen]);
+
+  // Carrega a conversa salva no banco. Se o balão estiver aberto, as respostas já contam como lidas.
+  const carregarHistorico = useCallback(async () => {
+    if (!logado) return;
+    try {
+      const { data } = await api.get("/assistente/chat");
+      setMensagens(data.mensagens.length ? data.mensagens : [{ role: "assistant", text: t.saudacao }]);
+      setAguardando(!!data.processando);
+      if (abertoRef.current) {
+        setNaoLidas(0);
+        if (data.nao_lidas > 0) api.post("/assistente/chat/lidas").catch(() => {});
+      } else {
+        setNaoLidas(data.nao_lidas);
+      }
+    } catch { /* sem rede ou sem login: mantém o que já está na tela */ }
+  }, [logado, t.saudacao]);
+
+  useEffect(() => { carregarHistorico(); }, [carregarHistorico]);
+
+  // Enquanto a Aria responde, confere a cada 2,5 s (mesmo com o balão fechado); parada, a cada 30 s.
+  useEffect(() => {
+    if (!logado) return undefined;
+    const id = setInterval(carregarHistorico, aguardando ? 2500 : 30000);
+    return () => clearInterval(id);
+  }, [logado, aguardando, carregarHistorico]);
+
+  // Ao abrir o balão, zera a bolinha vermelha.
+  useEffect(() => {
+    if (ariaOpen && logado && naoLidas > 0) {
+      setNaoLidas(0);
+      api.post("/assistente/chat/lidas").catch(() => {});
+    }
+  }, [ariaOpen, logado, naoLidas]);
 
   const enviarMensagem = async (texto) => {
-    if (!texto.trim()) return;
+    if (!texto.trim() || aguardando) return;
+    setInput("");
+    if (logado) {
+      setMensagens(prev => [...prev, { role: "user", text: texto }]);
+      setAguardando(true);
+      try {
+        await api.post("/assistente/chat", { texto });
+        carregarHistorico();
+      } catch (err) {
+        setAguardando(false);
+        const msg = err.response?.data?.error || "Erro ao conectar. Tente novamente.";
+        setMensagens(prev => [...prev, { role: "assistant", text: msg }]);
+      }
+      return;
+    }
+    // Sem login (telas de entrada): conversa só na tela, sem histórico salvo.
     const novasMensagens = [...mensagens, { role: "user", text: texto }];
     setMensagens(novasMensagens);
-    setInput("");
-    setLoading(true);
+    setAguardando(true);
     try {
       const res = await api.post("/marketing/chat", { mensagens: novasMensagens });
-      const acao = res.data.acao_proposta ? { ...res.data.acao_proposta, status: "pendente" } : null;
-      setMensagens(prev => [...prev, { role: "assistant", text: res.data.resposta, acao }]);
+      setMensagens(prev => [...prev, { role: "assistant", text: res.data.resposta }]);
     } catch {
       setMensagens(prev => [...prev, { role: "assistant", text: "Erro ao conectar. Tente novamente." }]);
     } finally {
-      setLoading(false);
+      setAguardando(false);
     }
   };
 
@@ -204,6 +256,11 @@ export default function AriaAssistant({ idioma = "pt" }) {
                         ✓ Confirmada {m.acao.resultado?.mensagem ? `— ${m.acao.resultado.mensagem}` : ""}
                       </p>
                     )}
+                    {(m.acao.status === "expirada" || m.acao.status === "erro") && (
+                      <p style={{ margin: 0, fontSize: 12, color: "#a1a1a6", fontWeight: 600 }}>
+                        {m.acao.status === "expirada" ? "Proposta expirada" : "Não foi possível executar"}
+                      </p>
+                    )}
                     {m.acao.status === "negada" && (
                       <p style={{ margin: 0, fontSize: 12, color: "#a1a1a6", fontWeight: 600 }}>✕ Negada</p>
                     )}
@@ -261,6 +318,17 @@ export default function AriaAssistant({ idioma = "pt" }) {
         }}
       >
         <span style={{ fontSize: 22 }}>{ariaOpen ? "✕" : "🤖"}</span>
+        {naoLidas > 0 && !ariaOpen && (
+          <span
+            aria-label={`${naoLidas} resposta${naoLidas > 1 ? "s" : ""} nova${naoLidas > 1 ? "s" : ""}`}
+            style={{
+              position: "absolute", top: -4, right: -4, minWidth: 20, height: 20, padding: "0 5px",
+              boxSizing: "border-box", borderRadius: 10, background: "#ef4444", color: "#fff",
+              border: "2px solid #fff", fontSize: 11, fontWeight: 800, lineHeight: "16px",
+              display: "flex", alignItems: "center", justifyContent: "center",
+            }}
+          >{naoLidas > 9 ? "9+" : naoLidas}</span>
+        )}
         {(ariaHover || ariaOpen) && !ariaOpen && (
           <span style={{ color: "#fff", fontWeight: 700, fontSize: 13, whiteSpace: "nowrap" }}>Aria</span>
         )}
