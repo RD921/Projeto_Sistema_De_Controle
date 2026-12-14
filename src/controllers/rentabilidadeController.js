@@ -16,8 +16,7 @@ exports.porProduto = async (req, res) => {
        JOIN products p ON p.id = oi.product_id
        JOIN order_financial_breakdown ofb ON ofb.order_id = oi.order_id AND ofb.tenant_id = ?
        WHERE p.tenant_id = ?
-       GROUP BY p.id, p.nome, p.sku
-       ORDER BY (receita - custo - taxas_alocadas) DESC`,
+       GROUP BY p.id, p.nome, p.sku`,
       [req.tenant_id, req.tenant_id]
     );
 
@@ -34,6 +33,8 @@ exports.porProduto = async (req, res) => {
         margem_percentual: receita > 0 ? ((lucro / receita) * 100).toFixed(1) : "0.0",
       };
     });
+    // Ordena aqui (e não no SQL): referenciar apelidos de SUM() dentro do ORDER BY não funciona em todos os bancos.
+    resultado.sort((a, b) => Number(b.lucro) - Number(a.lucro));
 
     res.json(resultado);
   } catch (err) {

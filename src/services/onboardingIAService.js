@@ -203,7 +203,10 @@ async function analisar(tenantId) {
       if (row.documento_pdf) {
         partes.push({ inline_data: { mime_type: "application/pdf", data: Buffer.from(row.documento_pdf).toString("base64") } });
       }
-      plano = normalizarPlano(await gemini.chamarGeminiJSON(partes), catalogo);
+      // IA local (Ollama) em processador é lenta: damos um prazo e, se estourar, usamos as regras prontas.
+      const local = gemini.usaOllama && gemini.usaOllama();
+      const opcoes = local ? { timeout: parseInt(process.env.ONBOARDING_IA_TIMEOUT_MS, 10) || 60000, numPredict: 1200, maxPdf: 4000 } : {};
+      plano = normalizarPlano(await gemini.chamarGeminiJSON(partes, 3, opcoes), catalogo);
     } catch (err) {
       console.error("[ONBOARDING IA] Falha ao analisar, usando regras:", err.response?.data?.error?.message || err.message);
     }

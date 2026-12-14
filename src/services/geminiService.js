@@ -122,21 +122,21 @@ function mensagensParaOllama(contents = []) {
   return msgs;
 }
 
-async function chamarOllama({ mensagens, ferramentas, json }) {
+async function chamarOllama({ mensagens, ferramentas, json, timeout, numPredict }) {
   const cfg = configOllama();
   const corpo = {
     model: cfg.modelo,
     messages: mensagens,
     stream: false,
     keep_alive: cfg.keepAlive,
-    options: { num_ctx: cfg.numCtx, temperature: 0.2, num_predict: parseInt(process.env.OLLAMA_NUM_PREDICT, 10) || 700 },
+    options: { num_ctx: cfg.numCtx, temperature: 0.2, num_predict: numPredict || parseInt(process.env.OLLAMA_NUM_PREDICT, 10) || 700 },
   };
   if (ferramentas && ferramentas.length) corpo.tools = ferramentas;
   if (json) corpo.format = "json";
   if (cfg.think !== undefined) corpo.think = cfg.think;
 
   try {
-    const r = await axios.post(`${cfg.url}/api/chat`, corpo, { timeout: cfg.timeout });
+    const r = await axios.post(`${cfg.url}/api/chat`, corpo, { timeout: timeout || cfg.timeout });
     return r.data?.message || {};
   } catch (err) {
     if (err.code === "ECONNREFUSED" || err.code === "ECONNRESET") {
@@ -256,7 +256,8 @@ async function chamarGeminiComFerramentas(contents, tools, tentativas = 3) {
 
 // Texto + arquivos (ex: PDF), resposta em JSON.
 // partes: [{ text }, { inline_data: { mime_type, data(base64) } }, ...]
-async function chamarGeminiJSON(partes, tentativas = 3) {
+// opcoes (só para o Ollama): { timeout: ms, numPredict: tokens, maxPdf: caracteres }
+async function chamarGeminiJSON(partes, tentativas = 3, opcoes = {}) {
   if (usaOllama()) {
     let texto = partes.filter(p => typeof p.text === "string").map(p => p.text).join("\n\n");
     for (const p of partes) {
@@ -265,11 +266,11 @@ async function chamarGeminiJSON(partes, tentativas = 3) {
       const mime = d.mime_type || d.mimeType;
       if (mime === "application/pdf") {
         const t = await textoDoPDF(d.data);
-        if (t) texto += `\n\nCONTEÚDO DO PDF ENVIADO PELO CLIENTE:\n${t.slice(0, 12000)}`;
+        if (t) texto += `\n\nCONTEÚDO DO PDF ENVIADO PELO CLIENTE:\n${t.slice(0, opcoes.maxPdf || 12000)}`;
         else console.warn("[IA] PDF ignorado: instale o leitor com 'npm install pdf-parse' para a IA local ler PDFs.");
       }
     }
-    const m = await chamarOllama({ mensagens: [{ role: "user", content: texto }], json: true });
+    const m = await chamarOllama({ mensagens: [{ role: "user", content: texto }], json: true, timeout: opcoes.timeout, numPredict: opcoes.numPredict });
     return limparJSON(tirarRaciocinio(m.content));
   }
   return comTentativas(" no JSON", tentativas, async () => {
