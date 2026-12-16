@@ -2,7 +2,9 @@ const pool = require("../config/db");
 const bcrypt = require("bcryptjs");
 const audit = require("../services/auditService");
 
-const EXPIRACAO_MINUTOS = 30;
+// Propostas da Aria não expiram: ficam esperando o PIN pelo tempo que for preciso.
+// (Se um dia quiser um prazo, ponha ARIA_EXPIRACAO_MINUTOS=60 no .env; 0 ou vazio = sem prazo.)
+const EXPIRACAO_MINUTOS = parseInt(process.env.ARIA_EXPIRACAO_MINUTOS, 10) || 0;
 
 async function buscarAcao(id, tenantId) {
   const [[acao]] = await pool.query("SELECT * FROM aria_acoes WHERE id = ? AND tenant_id = ?", [id, tenantId]);
@@ -16,12 +18,14 @@ exports.confirmarAcao = async (req, res) => {
 
     const acao = await buscarAcao(req.params.id, req.tenant_id);
     if (!acao) return res.status(404).json({ error: "Ação não encontrada." });
-    if (acao.status !== "pendente") {
+    // Propostas que já tinham sido marcadas como expiradas voltam a valer quando não há prazo.
+    const reaberta = acao.status === "expirada" && !EXPIRACAO_MINUTOS;
+    if (acao.status !== "pendente" && !reaberta) {
       return res.status(409).json({ error: "Esta ação já foi processada anteriormente." });
     }
 
     const minutosDesdeCriacao = (Date.now() - new Date(acao.created_at).getTime()) / 60000;
-    if (minutosDesdeCriacao > EXPIRACAO_MINUTOS) {
+    if (EXPIRACAO_MINUTOS && minutosDesdeCriacao > EXPIRACAO_MINUTOS) {
       await pool.query("UPDATE aria_acoes SET status = 'expirada' WHERE id = ?", [acao.id]);
       return res.status(410).json({ error: "Esta proposta expirou. Peça para a Aria gerar a proposta novamente." });
     }
@@ -73,6 +77,17 @@ exports.confirmarAcao = async (req, res) => {
       case "registro_incluir_lote": {
         const rec = require("../services/ai/recursosAria");
         let ok = 0; const falhas = [];
+        if (parametros.mista) {
+          // Lote misto (ex.: nota fiscal): cada registro traz o seu recurso (produto novo ou entrada de estoque).
+          let novos = 0, entradas = 0;
+          for (const reg of parametros.registros || []) {
+            const rotulo = reg.dados?.nome || `produto #${reg.dados?.product_id}`;
+            try { await rec.executarInclusao(reg.recurso, req.tenant_id, req.user.id, reg.dados, undefined); ok++; reg.recurso === "produto" ? novos++ : entradas++; }
+            catch (e) { falhas.push(`${rotulo}: ${e.code === "ER_DUP_ENTRY" ? "SKU já existe" : e.message}`); }
+          }
+          resultado = { incluidos: ok, novos, entradas, falhas, mensagem: `${novos} produto(s) novo(s) e ${entradas} entrada(s) de estoque lançados${falhas.length ? `; ${falhas.length} falharam: ${falhas.slice(0, 5).join("; ")}` : ""}.` };
+          break;
+        }
         for (const reg of parametros.registros || []) {
           try { await rec.executarInclusao(parametros.recurso, req.tenant_id, req.user.id, reg, undefined); ok++; }
           catch (e) { falhas.push(`${reg.nome}: ${e.code === "ER_DUP_ENTRY" ? "SKU ou nome já existe" : e.message}`); }

@@ -76,8 +76,8 @@ const STATUS_LEAD = "novo,contactado,engajado,qualificado,oportunidade,cliente,p
 const RECURSOS = {
   produto: {
     setor: "Produtos", rotulo: "produto", tabela: "products", nome: "nome",
-    incluir: { obrigatorios: ["nome", "sku", "preco"], campos: { nome: "texto", descricao: "texto", sku: "texto", preco: "positivo", estoque: "inteiro" } },
-    alterar: { campos: { nome: "texto", descricao: "texto", preco: "positivo", ativo: "bool" } },
+    incluir: { obrigatorios: ["nome", "sku", "preco"], campos: { nome: "texto", descricao: "texto", sku: "texto", preco: "positivo", estoque: "inteiro", custo_unitario: "positivo", codigo_barras: "texto" } },
+    alterar: { campos: { nome: "texto", descricao: "texto", preco: "positivo", ativo: "bool", custo_unitario: "positivo", codigo_barras: "texto" } },
     dica: "Para mudar a quantidade em estoque use o recurso ajuste_estoque.",
   },
   ajuste_estoque: {
@@ -343,8 +343,8 @@ async function preverAlteracao(recurso, tenantId, id, dados) {
 // ── Execução (chamada só depois do PIN) ──────────────────────────────────────
 async function executarInclusao(recurso, tenantId, usuarioId, dados, itens) {
   if (recurso === "produto") {
-    const [r] = await pool.query("INSERT INTO products (nome, descricao, sku, preco, estoque, tenant_id) VALUES (?, ?, ?, ?, ?, ?)",
-      [dados.nome, dados.descricao || null, dados.sku, dados.preco, dados.estoque || 0, tenantId]);
+    const [r] = await pool.query("INSERT INTO products (nome, descricao, sku, preco, estoque, custo_unitario, codigo_barras, tenant_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      [dados.nome, dados.descricao || null, dados.sku, dados.preco, dados.estoque || 0, dados.custo_unitario || 0, dados.codigo_barras || null, tenantId]);
     return { id: r.insertId, mensagem: `Produto "${dados.nome}" criado.` };
   }
   if (recurso === "ajuste_estoque") {

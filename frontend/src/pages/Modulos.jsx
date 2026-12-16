@@ -20,6 +20,7 @@ const modulosPorIdioma = {
       { id: "ecommerce", nome: "E-commerce", descricao: "Gerencie seus produtos, pedidos e clientes em um só lugar.", icon: "🛒", cor: "#6366f1", moduloId: "ecommerce" },
       { id: "marketing", nome: "Marketing", descricao: "Crie campanhas e aumente suas vendas.", icon: "📣", cor: "#10b981", moduloId: "marketing" },
       { id: "logistica", nome: "Logística", descricao: "Rastreie pedidos e otimize suas entregas.", icon: "🚚", cor: "#3b82f6", moduloId: "logistica" },
+      { id: "conexoes", nome: "Conexões", descricao: "Leitor de código de barras e QR code, impressoras e nota fiscal por foto.", icon: "🔌", cor: "#0ea5e9", moduloId: "conexoes" },
       { id: "crm", nome: "CRM", descricao: "Pipeline de vendas, oportunidades e relacionamento com clientes.", icon: "💼", cor: "#8b5cf6", moduloId: "crm" },
     ],
   },
@@ -40,6 +41,7 @@ const modulosPorIdioma = {
       { id: "ecommerce", nome: "E-commerce", descricao: "Manage your products, orders and customers in one place.", icon: "🛒", cor: "#6366f1", moduloId: "ecommerce" },
       { id: "marketing", nome: "Marketing", descricao: "Create campaigns and boost your sales.", icon: "📣", cor: "#10b981", moduloId: "marketing" },
       { id: "logistica", nome: "Logistics", descricao: "Track orders and optimize your deliveries.", icon: "🚚", cor: "#3b82f6", moduloId: "logistica" },
+      { id: "conexoes", nome: "Connections", descricao: "Barcode and QR scanner, printers and invoice photo reading.", icon: "🔌", cor: "#0ea5e9", moduloId: "conexoes" },
       { id: "crm", nome: "CRM", descricao: "Sales pipeline, deals and customer relationship management.", icon: "💼", cor: "#8b5cf6", moduloId: "crm" },
     ],
   },
@@ -60,6 +62,7 @@ const modulosPorIdioma = {
       { id: "ecommerce", nome: "E-commerce", descricao: "Gestiona tus productos, pedidos y clientes en un solo lugar.", icon: "🛒", cor: "#6366f1", moduloId: "ecommerce" },
       { id: "marketing", nome: "Marketing", descricao: "Crea campañas y aumenta tus ventas.", icon: "📣", cor: "#10b981", moduloId: "marketing" },
       { id: "logistica", nome: "Logística", descricao: "Rastrea pedidos y optimiza tus entregas.", icon: "🚚", cor: "#3b82f6", moduloId: "logistica" },
+      { id: "conexoes", nome: "Conexiones", descricao: "Lector de códigos de barras y QR, impresoras y lectura de facturas por foto.", icon: "🔌", cor: "#0ea5e9", moduloId: "conexoes" },
       { id: "crm", nome: "CRM", descricao: "Pipeline de ventas, oportunidades y relación con clientes.", icon: "💼", cor: "#8b5cf6", moduloId: "crm" },
     ],
   },
@@ -141,6 +144,7 @@ export default function Modulos() {
     if (id === "crm") navigate("/crm/pipeline");
     if (id === "relatorios") navigate("/relatorios/vendas");
     if (id === "logistica") navigate("/logistica/dashboard");
+    if (id === "conexoes") navigate("/conexoes/leitor");
   };
 
   const instaladosVisiveis = modulosInstalados

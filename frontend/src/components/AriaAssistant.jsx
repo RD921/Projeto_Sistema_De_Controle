@@ -25,6 +25,7 @@ export default function AriaAssistant({ idioma = "pt" }) {
   const [processando, setProcessando] = useState({});
   const bottomRef = useRef(null);
   const abertoRef = useRef(false);
+  const arquivoRef = useRef(null);
   const logado = !!localStorage.getItem("token");
   const loading = aguardando;
 
@@ -52,6 +53,12 @@ export default function AriaAssistant({ idioma = "pt" }) {
 
   useEffect(() => { carregarHistorico(); }, [carregarHistorico]);
 
+  // Outras telas (ex.: Conexões > Notas fiscais) avisam quando mandam algo para a Aria.
+  useEffect(() => {
+    window.addEventListener("aria:atualizar", carregarHistorico);
+    return () => window.removeEventListener("aria:atualizar", carregarHistorico);
+  }, [carregarHistorico]);
+
   // Enquanto a Aria responde, confere a cada 2,5 s (mesmo com o balão fechado); parada, a cada 30 s.
   useEffect(() => {
     if (!logado) return undefined;
@@ -66,6 +73,22 @@ export default function AriaAssistant({ idioma = "pt" }) {
       api.post("/assistente/chat/lidas").catch(() => {});
     }
   }, [ariaOpen, logado, naoLidas]);
+
+  // Anexo (foto, XML ou PDF de nota fiscal): a Aria lê em segundo plano e propõe a inclusão, que só vale com o PIN.
+  const anexarArquivo = async (arquivo) => {
+    if (!arquivo || aguardando || !logado) return;
+    setMensagens(prev => [...prev, { role: "user", text: `📎 ${arquivo.name}` }]);
+    setAguardando(true);
+    try {
+      const fd = new FormData();
+      fd.append("arquivo", arquivo);
+      await api.post("/assistente/chat/anexo", fd);
+      carregarHistorico();
+    } catch (err) {
+      setAguardando(false);
+      setMensagens(prev => [...prev, { role: "assistant", text: err.response?.data?.error || "Não consegui enviar o arquivo. Tente novamente." }]);
+    }
+  };
 
   const enviarMensagem = async (texto) => {
     if (!texto.trim() || aguardando) return;
@@ -285,6 +308,17 @@ export default function AriaAssistant({ idioma = "pt" }) {
             onSubmit={(e) => { e.preventDefault(); enviarMensagem(input); }}
             style={{ display: "flex", gap: 8, padding: 12, borderTop: "1px solid #eee", flexShrink: 0 }}
           >
+            {logado && (
+              <>
+                <input ref={arquivoRef} type="file" accept="image/*,.xml,.pdf,application/pdf,text/xml" style={{ display: "none" }}
+                  onChange={e => { anexarArquivo(e.target.files?.[0]); e.target.value = ""; }} />
+                <button type="button" title="Enviar nota fiscal (foto, XML ou PDF)" disabled={loading}
+                  onClick={() => arquivoRef.current?.click()} style={{
+                    width: 38, height: 38, borderRadius: "50%", border: "1.5px solid #e5e5e7", flexShrink: 0,
+                    background: "#fff", fontSize: 16, cursor: loading ? "not-allowed" : "pointer",
+                  }}>📎</button>
+              </>
+            )}
             <input
               value={input}
               onChange={e => setInput(e.target.value)}

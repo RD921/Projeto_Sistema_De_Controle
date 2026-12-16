@@ -146,9 +146,10 @@ export default function Layout() {
   const isAutomacoes = location.pathname.startsWith("/automacoes") && !location.pathname.includes("/editor");
   const isCRM = location.pathname.startsWith("/crm");
   const isLogistica = location.pathname.startsWith("/logistica");
+  const isConexoes = location.pathname.startsWith("/conexoes");
   const isConfiguracoes = location.pathname.startsWith("/configuracoes");
   const isRelatorios = location.pathname.startsWith("/relatorios");
-  const hasSidebar = isEcommerce || isMarketing || isCentral || isIntegracoes || isFinanceiro || isAutomacoes || isCRM || isLogistica || isConfiguracoes || isRelatorios;
+  const hasSidebar = isEcommerce || isMarketing || isCentral || isIntegracoes || isFinanceiro || isAutomacoes || isCRM || isLogistica || isConexoes || isConfiguracoes || isRelatorios;
 
   const centralLinks = [
     { to: "/central-controle/resumo", label: "Resumo", icon: "📊" },
@@ -261,6 +262,13 @@ export default function Layout() {
     { to: "/automacoes/logs", label: "Logs", icon: "📋" },
   ];
 
+  const conexoesLinks = [
+    { to: "/conexoes/leitor", label: "Leitor de código", icon: "📷" },
+    { to: "/conexoes/etiquetas", label: "Etiquetas", icon: "🏷️" },
+    { to: "/conexoes/impressoras", label: "Impressoras", icon: "🖨️" },
+    { to: "/conexoes/notas", label: "Notas fiscais", icon: "🧾" },
+  ];
+
   const logisticaLinks = [
     { to: "/logistica/dashboard", label: "Torre de Controle", icon: "📊" },
     { to: "/logistica/envios", label: "Envios", icon: "🚚" },
@@ -292,6 +300,7 @@ export default function Layout() {
   : isAutomacoes ? automacoesLinks
   : isCRM ? crmLinks
   : isLogistica ? logisticaLinks
+  : isConexoes ? conexoesLinks
   : isConfiguracoes ? configuracoesLinks
   : isRelatorios ? relatoriosLinks
   : ecommerceLinks;
@@ -303,6 +312,7 @@ export default function Layout() {
   : isAutomacoes ? "Automações"
   : isCRM ? "CRM"
   : isLogistica ? "Logística"
+  : isConexoes ? "Conexões"
   : isConfiguracoes ? "Configurações"
   : isRelatorios ? "Relatórios"
   : "";
@@ -315,6 +325,7 @@ export default function Layout() {
     { id: "integracoes", label: "Integrações", path: "/integracoes/canais-venda", icon: "🔗", sempre: true },
     { id: "financeiro", label: "Financeiro", path: "/financeiro/resumo", icon: "💰", sempre: true },
     { id: "logistica", label: "Logística", path: "/logistica/dashboard", icon: "🚚" },
+    { id: "conexoes", label: "Conexões", path: "/conexoes/leitor", icon: "🔌" },
     { id: "automacoes", label: "Automações", path: "/automacoes/minhas", icon: "⚡", sempre: true },
     { id: "relatorios", label: "Relatórios", path: "/relatorios/vendas", icon: "📈", sempre: true },
     { id: "configuracoes", label: "Configurações", path: "/configuracoes/visao-geral", icon: "⚙️", sempre: true },

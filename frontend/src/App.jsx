@@ -21,6 +21,7 @@ import Customer360 from "./pages/Customer360";
 import Relatorios from "./pages/Relatorios";
 import RelatoriosPeriodicos from "./pages/RelatoriosPeriodicos";
 import Logistica from "./pages/Logistica";
+import Conexoes from "./pages/Conexoes";
 import Sac from "./pages/Sac";
 import Configuracoes from "./pages/Configuracoes";
 import ResetPassword from "./pages/ResetPassword";
@@ -66,6 +67,8 @@ export default function App() {
           <Route path="relatorios-periodicos/:tipo" element={<RelatoriosPeriodicos />} />
           <Route path="logistica" element={<Navigate to="/logistica/dashboard" replace />} />
           <Route path="logistica/:secao" element={<Logistica />} />
+          <Route path="conexoes" element={<Navigate to="/conexoes/leitor" replace />} />
+          <Route path="conexoes/:secao" element={<Conexoes />} />
           <Route path="configuracoes/sac" element={<Sac />} />
           <Route path="configuracoes" element={<Navigate to="/configuracoes/visao-geral" replace />} />
           <Route path="configuracoes/:secao" element={<Configuracoes />} />

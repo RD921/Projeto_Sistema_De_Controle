@@ -205,7 +205,7 @@ async function analisar(tenantId) {
       }
       // IA local (Ollama) em processador é lenta: damos um prazo e, se estourar, usamos as regras prontas.
       const local = gemini.usaOllama && gemini.usaOllama();
-      const opcoes = local ? { timeout: parseInt(process.env.ONBOARDING_IA_TIMEOUT_MS, 10) || 60000, numPredict: 1200, maxPdf: 4000 } : {};
+      const opcoes = local ? { timeout: process.env.ONBOARDING_IA_TIMEOUT_MS !== undefined && process.env.ONBOARDING_IA_TIMEOUT_MS !== "" ? (parseInt(process.env.ONBOARDING_IA_TIMEOUT_MS, 10) || 0) : 60000, numPredict: 1200, maxPdf: 4000 } : {};
       plano = normalizarPlano(await gemini.chamarGeminiJSON(partes, 3, opcoes), catalogo);
     } catch (err) {
       console.error("[ONBOARDING IA] Falha ao analisar, usando regras:", err.response?.data?.error?.message || err.message);

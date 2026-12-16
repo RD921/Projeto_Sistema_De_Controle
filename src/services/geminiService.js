@@ -11,7 +11,7 @@
 //   OLLAMA_URL         http://localhost:11434
 //   OLLAMA_MODEL       qwen3:8b
 //   OLLAMA_NUM_CTX     16384   (memória de contexto; as ferramentas da ARIA são grandes)
-//   OLLAMA_TIMEOUT_MS  300000  (modelo local é mais lento que a nuvem)
+//   OLLAMA_TIMEOUT_MS  0       (0 = sem limite de tempo; ou um valor em milissegundos)
 //   OLLAMA_KEEP_ALIVE  30m     (mantém o modelo carregado entre as perguntas)
 //   OLLAMA_THINK       true|false (modo "raciocínio" do Qwen3; desligado por padrão, fica bem mais rápido)
 
@@ -51,7 +51,9 @@ function configOllama() {
     url: (process.env.OLLAMA_URL || "http://localhost:11434").replace(/\/+$/, ""),
     modelo,
     numCtx: parseInt(process.env.OLLAMA_NUM_CTX, 10) || 16384,
-    timeout: parseInt(process.env.OLLAMA_TIMEOUT_MS, 10) || 300000,
+    // Sem limite de tempo por padrão (0): a resposta pode demorar o quanto precisar.
+    // Para impor um limite, ponha OLLAMA_TIMEOUT_MS=600000 (10 min) no .env.
+    timeout: parseInt(process.env.OLLAMA_TIMEOUT_MS, 10) || 0,
     keepAlive: process.env.OLLAMA_KEEP_ALIVE || "30m",
     // Qwen3 pensa por padrão (lento). Desligamos, a menos que o .env peça o contrário.
     think: process.env.OLLAMA_THINK

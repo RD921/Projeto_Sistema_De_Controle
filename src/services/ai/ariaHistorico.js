@@ -26,7 +26,7 @@ async function garantirTabela() {
 
 const LIMITE_TEXTO = 8000;
 const CONTEXTO = 20;          // quantas mensagens recentes vão para a IA
-const TRAVA_MS = 20 * 60 * 1000; // se uma resposta travar, libera depois de 20 min
+const TRAVA_MS = 6 * 60 * 60 * 1000; // sem prazo para a resposta; só destrava sozinho após 6 h (ex.: API reiniciada no meio)
 const emProcesso = new Map();    // "tenant:usuario" -> momento em que começou
 
 const chave = (t, u) => `${t}:${u}`;
@@ -107,4 +107,35 @@ async function enviar(tenantId, usuarioId, texto) {
   setImmediate(() => { processar(tenantId, usuarioId); });
 }
 
-module.exports = { listar, enviar, marcarLidas, garantirTabela };
+// ── Anexo (foto/XML/PDF de nota fiscal) ──────────────────────────────────────
+const LIMITE_ANEXO = 15 * 1024 * 1024;
+
+async function processarAnexo(tenantId, usuarioId, arquivo) {
+  try {
+    const notas = require("./notaFiscalService");
+    const { criarProposta } = require("./businessTools");
+    const nota = await notas.lerArquivo(arquivo);
+    const r = await notas.montarProposta(tenantId, usuarioId, nota, criarProposta, { nome: arquivo.nome });
+    await salvar(tenantId, usuarioId, "assistant", r.texto, r.proposta ? { proposta_id: r.proposta.proposta_id, tipo: r.proposta.tipo, resumo: r.proposta.resumo, analise_impacto: r.proposta.analise_impacto, nivel_risco: r.proposta.nivel_risco } : null, false);
+  } catch (err) {
+    console.error("[ARIA ANEXO ERROR]", err.message);
+    try { await salvar(tenantId, usuarioId, "assistant", `Não consegui ler o arquivo: ${err.message}`, null, false); } catch {}
+  } finally {
+    emProcesso.delete(chave(tenantId, usuarioId));
+  }
+}
+
+// Grava "📎 arquivo" na conversa e lê a nota em segundo plano (OCR pode levar de segundos a minutos).
+async function enviarAnexo(tenantId, usuarioId, arquivo) {
+  await garantirTabela();
+  if (!arquivo || !arquivo.buffer || !arquivo.buffer.length) { const e = new Error("Arquivo vazio"); e.status = 400; throw e; }
+  if (arquivo.buffer.length > LIMITE_ANEXO) { const e = new Error("O arquivo pode ter no máximo 15 MB."); e.status = 400; throw e; }
+  if (processando(tenantId, usuarioId)) { const e = new Error("A Aria ainda está respondendo a mensagem anterior."); e.status = 409; throw e; }
+  emProcesso.set(chave(tenantId, usuarioId), Date.now());
+  try {
+    await salvar(tenantId, usuarioId, "user", `📎 ${String(arquivo.nome || "arquivo").slice(0, 200)}`, null, true);
+  } catch (err) { emProcesso.delete(chave(tenantId, usuarioId)); throw err; }
+  setImmediate(() => { processarAnexo(tenantId, usuarioId, arquivo); });
+}
+
+module.exports = { listar, enviar, enviarAnexo, marcarLidas, garantirTabela };

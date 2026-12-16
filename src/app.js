@@ -52,6 +52,7 @@ app.use("/api/automations", automationRoutes);
 app.use("/api/auth",         authRoutes);
 app.use("/api/users",        userRoutes);
 app.use("/api/products",     productRoutes);
+app.use("/api/conexoes",     require("./routes/conexoesRoutes"));
 app.use("/api/orders",       orderRoutes);
 app.use("/api/customers",    customerRoutes);
 app.use("/api/integrations", integrationRoutes);
