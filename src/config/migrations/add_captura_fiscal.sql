@@ -1,0 +1,48 @@
+-- Captura automática de notas (NF-e, CT-e, NFS-e) com certificado A1
+CREATE TABLE IF NOT EXISTS fiscal_captura (
+  tenant_id INT PRIMARY KEY,
+  ativo TINYINT(1) NOT NULL DEFAULT 0,
+  ambiente TINYINT NOT NULL DEFAULT 1,
+  cnpj VARCHAR(14) NULL,
+  uf_codigo TINYINT NULL,
+  captura_nfe TINYINT(1) NOT NULL DEFAULT 1,
+  captura_cte TINYINT(1) NOT NULL DEFAULT 1,
+  captura_nfse TINYINT(1) NOT NULL DEFAULT 1,
+  ciencia_auto TINYINT(1) NOT NULL DEFAULT 1,
+  propostas_desde DATE NULL,
+  nsu_nfe VARCHAR(20) NOT NULL DEFAULT '0',
+  nsu_cte VARCHAR(20) NOT NULL DEFAULT '0',
+  nsu_nfse VARCHAR(20) NOT NULL DEFAULT '0',
+  prox_nfe DATETIME NULL,
+  prox_cte DATETIME NULL,
+  prox_nfse DATETIME NULL,
+  status_nfe VARCHAR(255) NULL,
+  status_cte VARCHAR(255) NULL,
+  status_nfse VARCHAR(255) NULL,
+  ultima_execucao DATETIME NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS documentos_recebidos (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  tenant_id INT NOT NULL,
+  tipo ENUM('nfe','cte','nfse') NOT NULL,
+  chave VARCHAR(60) NOT NULL,
+  nsu VARCHAR(20) NULL,
+  situacao ENUM('resumo','completo') NOT NULL DEFAULT 'completo',
+  processamento ENUM('novo','proposta','arquivado','informativo','sem_itens') NOT NULL DEFAULT 'novo',
+  emitente VARCHAR(200) NULL,
+  emitente_doc VARCHAR(20) NULL,
+  numero VARCHAR(30) NULL,
+  valor DECIMAL(14,2) NULL,
+  emissao DATETIME NULL,
+  xml MEDIUMTEXT NULL,
+  proposta_id INT NULL,
+  ciencia_em DATETIME NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_doc_recebido (tenant_id, tipo, chave),
+  INDEX idx_doc_rec_tenant (tenant_id, tipo, created_at),
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);

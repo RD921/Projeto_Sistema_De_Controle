@@ -292,6 +292,109 @@ function Impressoras({ estilos }) {
 }
 
 // ═════════════════════════════ NOTAS FISCAIS ═════════════════════════════
+// ── Captura automática (certificado A1 → notas do governo) ──
+const UFS = ["AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT","PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO"];
+const COD_UF = { RO: 11, AC: 12, AM: 13, RR: 14, PA: 15, AP: 16, TO: 17, MA: 21, PI: 22, CE: 23, RN: 24, PB: 25, PE: 26, AL: 27, SE: 28, BA: 29, MG: 31, ES: 32, RJ: 33, SP: 35, PR: 41, SC: 42, RS: 43, MS: 50, MT: 51, GO: 52, DF: 53 };
+const ROTULO_PROC = { novo: "Novo", proposta: "Proposta da Aria", arquivado: "Arquivada (antes da data de corte)", informativo: "Só informativa", sem_itens: "Sem itens legíveis" };
+
+function Captura({ estilos }) {
+  const { cor, card, btn, btnGhost } = estilos;
+  const [d, setD] = useState(null); const [docs, setDocs] = useState([]); const [filtro, setFiltro] = useState("");
+  const [msg, setMsg] = useState(""); const [erro, setErro] = useState(""); const [ocupado, setOcupado] = useState(false);
+  const [arq, setArq] = useState(null); const [senha, setSenha] = useState("");
+  const [f, setF] = useState({});
+  const campo = { padding: "8px 10px", borderRadius: 8, border: `1px solid ${cor.border}`, background: "transparent", color: "inherit", fontSize: 13 };
+
+  const carregar = useCallback(async () => {
+    try {
+      const r = await api.get("/conexoes/captura"); setD(r.data);
+      const c = r.data.config; const uf = Object.keys(COD_UF).find(k => COD_UF[k] === c.uf_codigo) || "";
+      setF(x => ({ uf, ambiente: c.ambiente, captura_nfe: !!c.captura_nfe, captura_cte: !!c.captura_cte, captura_nfse: !!c.captura_nfse, ciencia_auto: !!c.ciencia_auto, propostas_desde: c.propostas_desde ? String(c.propostas_desde).slice(0, 10) : "", ...x }));
+      const l = await api.get("/conexoes/captura/documentos" + (filtro ? `?tipo=${filtro}` : "")); setDocs(l.data || []);
+    } catch (e) { setErro(msgErro(e, "Não consegui carregar a captura automática.")); }
+  }, [filtro]);
+  useEffect(() => { carregar(); }, [carregar]);
+  useEffect(() => { const t = setInterval(carregar, 15000); return () => clearInterval(t); }, [carregar]);
+
+  const rodar = async (fn, ok) => { setErro(""); setMsg(""); setOcupado(true); try { await fn(); if (ok) setMsg(ok); await carregar(); } catch (e) { setErro(msgErro(e, "Não deu certo.")); } finally { setOcupado(false); } };
+  const enviarCert = () => rodar(async () => {
+    if (!arq || !senha) throw new Error("Escolha o arquivo .pfx e digite a senha do certificado.");
+    const fd = new FormData(); fd.append("certificado", arq); fd.append("senha", senha); await api.post("/certificado-digital/upload", fd); setArq(null); setSenha("");
+  }, "Certificado guardado com segurança. A senha não aparece mais em lugar nenhum.");
+  const removerCert = () => { if (window.confirm("Remover o certificado? A captura automática para de funcionar.")) rodar(async () => { await api.put("/conexoes/captura", { ativo: false }); await api.delete("/certificado-digital"); }, "Certificado removido."); };
+  const salvar = (extra = {}) => rodar(() => api.put("/conexoes/captura", { ...f, ...extra }), "Configuração salva.");
+  const baixarXml = async (id, nome) => { try { const r = await api.get(`/conexoes/captura/documentos/${id}/xml`, { responseType: "blob" }); const a = document.createElement("a"); a.href = URL.createObjectURL(r.data); a.download = nome; a.click(); } catch (e) { setErro("XML não disponível (só o resumo foi recebido)."); } };
+
+  if (!d) return <div style={card}>{erro || "Carregando…"}</div>;
+  const c = d.config, cert = d.certificado; const ativo = !!c.ativo;
+  const quando = (s) => (s ? new Date(s).toLocaleString("pt-BR") : "—");
+  const linha = (nome, st, prox) => <div style={{ fontSize: 12, color: cor.textMuted, marginTop: 4 }}><b>{nome}:</b> {st || "ainda não consultou"}{prox ? ` · próxima consulta a partir de ${quando(prox)}` : ""}</div>;
+  return (
+    <div style={card}>
+      <h3 style={{ margin: "0 0 6px", fontSize: 16 }}>🔄 Captura automática das notas do governo</h3>
+      <p style={{ margin: "0 0 14px", color: cor.textMuted, fontSize: 13 }}>
+        Envie o <b>certificado digital A1</b> da empresa uma única vez. A cada hora o sistema busca nos serviços oficiais da SEFAZ as <b>NF-e de compra</b>, os <b>CT-e</b> (frete) e as <b>NFS-e</b> (serviços). As compras viram proposta da Aria para você confirmar com o PIN.
+      </p>
+
+      <div style={{ padding: 12, border: `1px solid ${cor.border}`, borderRadius: 10, marginBottom: 12 }}>
+        <b style={{ fontSize: 14 }}>1. Certificado A1</b>
+        {cert.configurado && !cert.problema && (
+          <p style={{ fontSize: 13, margin: "6px 0" }}>✅ {cert.titular}<br />CNPJ {cert.cnpj || "—"} · vale até {new Date(cert.validade).toLocaleDateString("pt-BR")}
+            {cert.dias_para_vencer < 30 && <b style={{ color: "#ef4444" }}> · vence em {cert.dias_para_vencer} dias!</b>}</p>)}
+        {cert.problema && <p style={{ fontSize: 13, margin: "6px 0", color: "#ef4444" }}>⚠️ {cert.problema}</p>}
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center", marginTop: 8 }}>
+          <input type="file" accept=".pfx,.p12" onChange={e => setArq(e.target.files?.[0] || null)} style={{ fontSize: 12 }} />
+          <input type="password" placeholder="Senha do certificado" autoComplete="new-password" value={senha} onChange={e => setSenha(e.target.value)} style={campo} />
+          <button style={btn} disabled={ocupado} onClick={enviarCert}>{cert.configurado ? "Trocar certificado" : "Enviar certificado"}</button>
+          {cert.configurado && <button style={btnGhost} disabled={ocupado} onClick={removerCert}>Remover</button>}
+        </div>
+        <p style={{ fontSize: 11, color: cor.textMuted, margin: "8px 0 0" }}>Só o A1 (arquivo .pfx/.p12) funciona no modo automático. Certificado A3 (cartão/token) não sai do aparelho. A senha é guardada criptografada e nunca é exibida.</p>
+      </div>
+
+      <div style={{ padding: 12, border: `1px solid ${cor.border}`, borderRadius: 10, marginBottom: 12 }}>
+        <b style={{ fontSize: 14 }}>2. Configuração</b>
+        <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginTop: 8, fontSize: 13 }}>
+          <label>UF da empresa <select style={campo} value={f.uf || ""} onChange={e => setF({ ...f, uf: e.target.value })}><option value="">—</option>{UFS.map(u => <option key={u}>{u}</option>)}</select></label>
+          <label>Ambiente <select style={campo} value={f.ambiente} onChange={e => setF({ ...f, ambiente: Number(e.target.value) })}><option value={1}>Produção</option><option value={2}>Homologação (teste)</option></select></label>
+          <label>Propostas só de notas a partir de <input type="date" style={campo} value={f.propostas_desde || ""} onChange={e => setF({ ...f, propostas_desde: e.target.value })} /></label>
+        </div>
+        <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginTop: 10, fontSize: 13 }}>
+          {[["captura_nfe", "NF-e (compras)"], ["captura_cte", "CT-e (frete)"], ["captura_nfse", "NFS-e (serviços)"], ["ciencia_auto", "Registrar Ciência da Operação sozinho"]].map(([k, t]) =>
+            <label key={k}><input type="checkbox" checked={!!f[k]} onChange={e => setF({ ...f, [k]: e.target.checked })} /> {t}</label>)}
+        </div>
+        <p style={{ fontSize: 11, color: cor.textMuted, margin: "8px 0 0" }}>Notas mais antigas que a data acima são guardadas, mas não geram proposta (você pode gerar uma a uma). A Ciência da Operação é um evento fiscal registrado na SEFAZ em nome da empresa; ela libera o XML completo das compras.</p>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 12 }}>
+          <button style={btn} disabled={ocupado} onClick={() => salvar()}>Salvar</button>
+          <button style={{ ...btn, background: ativo ? "#ef4444" : "#10b981" }} disabled={ocupado || !cert.configurado || !f.uf} onClick={() => salvar({ ativo: !ativo })}>{ativo ? "Desligar captura" : "Ligar captura automática"}</button>
+          {ativo && <button style={btnGhost} disabled={ocupado} onClick={() => rodar(() => api.post("/conexoes/captura/executar"), "Consulta iniciada. Em instantes a lista abaixo atualiza.")}>Consultar agora</button>}
+        </div>
+        {!f.uf && <p style={{ fontSize: 12, color: "#f59e0b", margin: "8px 0 0" }}>Escolha a UF e clique em Salvar antes de ligar.</p>}
+        {ativo && <div style={{ marginTop: 10 }}>{linha("NF-e", c.status_nfe, c.prox_nfe)}{linha("CT-e", c.status_cte, c.prox_cte)}{linha("NFS-e", c.status_nfse, c.prox_nfse)}<div style={{ fontSize: 12, color: cor.textMuted, marginTop: 4 }}>Última rodada: {quando(c.ultima_execucao)}</div></div>}
+        <p style={{ fontSize: 11, color: cor.textMuted, margin: "8px 0 0" }}>O governo bloqueia o CNPJ por 1 hora se consultado em excesso, por isso o botão “Consultar agora” só consulta o que já está liberado.</p>
+      </div>
+
+      {msg && <p style={{ color: "#10b981", fontSize: 13 }}>{msg}</p>}{erro && <p style={{ color: "#ef4444", fontSize: 13 }}>{erro}</p>}
+
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
+        <b style={{ fontSize: 14 }}>3. Documentos recebidos ({(d.totais.nfe || 0)} NF-e · {(d.totais.cte || 0)} CT-e · {(d.totais.nfse || 0)} NFS-e)</b>
+        <span>{[["", "Todos"], ["nfe", "NF-e"], ["cte", "CT-e"], ["nfse", "NFS-e"]].map(([k, t]) => <button key={k} style={{ ...btnGhost, marginLeft: 6, opacity: filtro === k ? 1 : 0.6 }} onClick={() => setFiltro(k)}>{t}</button>)}</span>
+      </div>
+      {docs.length === 0 && <p style={{ color: cor.textMuted, fontSize: 13 }}>Nenhum documento recebido ainda.</p>}
+      {docs.map(x => (
+        <div key={x.id} style={{ display: "flex", justifyContent: "space-between", gap: 10, padding: "9px 0", borderTop: `1px solid ${cor.border}`, fontSize: 13, flexWrap: "wrap" }}>
+          <span><b>{x.tipo.toUpperCase()}</b> {x.numero ? `nº ${x.numero} · ` : ""}{x.emitente || "—"}{x.valor ? ` · ${brl(x.valor)}` : ""}<br />
+            <span style={{ color: cor.textMuted, fontSize: 11 }}>{x.emissao ? new Date(x.emissao).toLocaleDateString("pt-BR") : "sem data"} · {x.situacao === "resumo" ? `só resumo${x.ciencia_em ? " (ciência registrada, aguardando o XML)" : ""}` : ROTULO_PROC[x.processamento] || x.processamento}</span></span>
+          <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            {x.situacao === "completo" && <button style={btnGhost} onClick={() => baixarXml(x.id, `${x.tipo}-${x.chave}.xml`)}>XML</button>}
+            {x.tipo === "nfe" && x.situacao === "completo" && ["arquivado", "sem_itens"].includes(x.processamento) &&
+              <button style={btnGhost} disabled={ocupado} onClick={() => rodar(() => api.post(`/conexoes/captura/documentos/${x.id}/proposta`), "Proposta criada. Veja no chat da Aria.")}>Gerar proposta</button>}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Notas({ estilos }) {
   const { cor, card, btn, btnGhost } = estilos;
   const [notas, setNotas] = useState([]);
@@ -317,6 +420,7 @@ function Notas({ estilos }) {
   const rotuloStatus = { pendente: "Aguardando o PIN", confirmada: "Lançada no estoque", negada: "Negada", expirada: "Expirada", erro: "Erro ao lançar" };
   return (
     <div style={{ display: "grid", gap: 16 }}>
+      <Captura estilos={estilos} />
       <div style={card}>
         <h3 style={{ margin: "0 0 6px", fontSize: 16 }}>Enviar nota fiscal para a Aria</h3>
         <p style={{ margin: "0 0 14px", color: cor.textMuted, fontSize: 13 }}>

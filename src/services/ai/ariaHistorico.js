@@ -138,4 +138,10 @@ async function enviarAnexo(tenantId, usuarioId, arquivo) {
   setImmediate(() => { processarAnexo(tenantId, usuarioId, arquivo); });
 }
 
-module.exports = { listar, enviar, enviarAnexo, marcarLidas, garantirTabela };
+// Mensagem da ARIA gerada por rotina automática (ex.: nota recebida do governo). Aparece com a bolinha vermelha.
+async function notificar(tenantId, usuarioId, texto, acao) {
+  await garantirTabela();
+  await salvar(tenantId, usuarioId, "assistant", texto, acao || null, false);
+}
+
+module.exports = { listar, enviar, enviarAnexo, marcarLidas, garantirTabela, notificar };

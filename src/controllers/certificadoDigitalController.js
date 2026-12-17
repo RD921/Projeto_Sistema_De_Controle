@@ -32,7 +32,16 @@ exports.uploadCertificado = async (req, res) => {
 
     await registrar(req.tenant_id, req.user, "upload_certificado_digital", "company_fiscal_data", null, `Certificado digital configurado (titular: ${info.titular || "não identificado"}, válido até ${info.validade.toISOString().slice(0, 10)})`);
 
-    res.json({ message: "Certificado configurado com sucesso", validade: info.validade, titular: info.titular });
+    // Já deixa o CNPJ do certificado pronto para a captura automática de notas
+    let cnpj = null;
+    try {
+      cnpj = require("../services/fiscal/sefazClient").carregarCertificado(req.file.buffer, senha).cnpj;
+      const cap = require("../services/fiscal/capturaFiscalService");
+      const cfg = await cap.lerConfig(req.tenant_id);
+      if (cnpj && !cfg.cnpj) await pool.query("UPDATE fiscal_captura SET cnpj = ? WHERE tenant_id = ?", [cnpj, req.tenant_id]);
+    } catch {}
+
+    res.json({ message: "Certificado configurado com sucesso", validade: info.validade, titular: info.titular, cnpj });
   } catch (err) {
     res.status(500).json({ error: "Erro ao processar certificado", details: err.message });
   }

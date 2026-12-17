@@ -18,5 +18,6 @@ app.listen(PORT, () => {
   crmTasksCron.init();
   sacSlaCron.init();
   marketingCentralCron.init();
+  require("./src/services/fiscal/capturaFiscalService").iniciar();
   require("./src/services/geminiService").aquecerOllama();
 });

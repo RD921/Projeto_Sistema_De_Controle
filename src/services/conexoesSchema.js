@@ -10,7 +10,8 @@ let pronta = null;
 function garantirEsquema() {
   if (pronta) return pronta;
   pronta = (async () => {
-    const sql = fs.readFileSync(path.join(__dirname, "..", "config", "migrations", "add_modulo_conexoes.sql"), "utf8");
+    const dir = path.join(__dirname, "..", "config", "migrations");
+    const sql = ["add_modulo_conexoes.sql", "add_captura_fiscal.sql"].map(f => fs.readFileSync(path.join(dir, f), "utf8")).join("\n;\n");
     const comandos = sql.split("\n").filter(l => !/^\s*--/.test(l)).join("\n").split(/;\s*(?:\n|$)/).map(s => s.trim()).filter(Boolean);
     for (const c of comandos) {
       try { await pool.query(c); }

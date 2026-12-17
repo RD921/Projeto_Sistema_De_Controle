@@ -1,13 +1,13 @@
 -- =====================================================================================
 -- EcomFlow — banco de dados COMPLETO (estrutura + dados iniciais)
--- Gerado em 2026-12-16T03:58:03.403Z por scripts/gerar-sql-completo.js
+-- Gerado em 2026-12-16T15:42:41.262Z por scripts/gerar-sql-completo.js
 --
 -- COMO USAR (MySQL Workbench): abra este arquivo, escolha a conexão "Local" e execute tudo
--- (raio ⚡ / Ctrl+Shift+Enter). Cria o banco "ecomflow_novo" do zero; se ele já existir com tabelas,
+-- (raio ⚡ / Ctrl+Shift+Enter). Cria o banco "ecomcapfinal" do zero; se ele já existir com tabelas,
 -- use outro nome (troque nas 2 linhas abaixo) para não misturar.
--- Depois, aponte o .env: DB_NAME=ecomflow_novo  e crie o administrador: node scripts/criar-banco.js --admin
+-- Depois, aponte o .env: DB_NAME=ecomcapfinal  e crie o administrador: node scripts/criar-banco.js --admin
 --
--- CONTEÚDO: 120 tabelas, 134 gatilhos de isolamento entre empresas, regras CHECK e dados iniciais
+-- CONTEÚDO: 122 tabelas, 134 gatilhos de isolamento entre empresas, regras CHECK e dados iniciais
 -- (planos, empresa padrão, módulos, permissões). Nenhum usuário é criado aqui.
 --
 -- ÍNDICE (ordem de execução):
@@ -16,102 +16,103 @@
 --  03. ai_settings  →  ai_settings
 --  04. aria_acoes  →  aria_acoes
 --  05. aria_mensagens  →  aria_mensagens
---  06. configuracoes_v2  →  audit_log
---  07. crm_activities  →  crm_activities
---  08. login_attempts  →  login_attempts
---  09. modulo_conexoes  →  connection_devices, nota_importacoes
---  10. moeda_tenants
---  11. password_reset
---  12. permissions_base  →  permissions, user_permissions
---  13. tenant_id_integrations
---  14. tenant_id_marketplace_orders
---  15. tenant_tipo_juridico
---  16. alertas  →  financial_alerts
---  17. auditoria  →  audit_logs, approval_thresholds
---  18. automation_engine  →  automations, automation_nodes, automation_edges, automation_executions, automation_logs
---  19. automation_events  →  automation_events
---  20. cartoes_corporativos  →  marketing_leads, marketing_segments, marketing_segment_members, marketing_campaigns
---  21. centros_custo  →  cost_centers
---  22. company_onboarding  →  company_onboarding
---  23. compras_cotacoes  →  compras_cotacoes, compras_cotacao_itens
---  24. compras_module  →  compras_fornecedores, compras_pedidos, compras_itens
---  25. contabilidade  →  chart_of_accounts, accounting_entries, accounting_entry_lines
---  26. contratos  →  contracts
---  27. crm  →  crm_deals, crm_interactions, crm_tasks
---  28. documentos  →  financial_documents
---  29. estoque_movimentacoes  →  stock_movements
---  30. event_types  →  event_types
---  31. execution_pause  →  automation_execution_state
---  32. financeiro  →  financial_entries
---  33. fiscal_cadastro  →  company_fiscal_data
---  34. fiscal_calculos  →  fiscal_calculos
---  35. fiscal_documents  →  fiscal_documents
---  36. google_integration  →  google_integrations
---  37. integrations_catalog  →  integrations_catalog, tenant_integrations
---  38. logistics_base  →  logistics_warehouses, logistics_carriers, logistics_shipments, logistics_tracking_events
---  39. logistics_returns  →  logistics_returns
---  40. logistics_transfers  →  logistics_transfers, logistics_stock_by_warehouse
---  41. marketing_ab_tests  →  marketing_ab_tests, marketing_ab_variants, marketing_ab_assignments
---  42. marketing_attribution  →  marketing_conversions
---  43. marketing_forms  →  marketing_forms, marketing_form_submissions
---  44. marketing_fundacao  →  marketing_leads, marketing_segments, marketing_segment_members, marketing_campaigns
---  45. marketing_journeys  →  marketing_journey_enrollments
---  46. marketing_landing_pages  →  marketing_landing_pages
---  47. marketing_scoring  →  marketing_scoring_rules, marketing_lead_score_history
---  48. ml_webhook_log  →  ml_webhook_log
---  49. modules_system  →  modules_catalog, tenant_modules
---  50. motor_automacao_financeira  →  financial_automation_rules, financial_automation_logs
---  51. motor_financeiro  →  financial_settings, order_financial_breakdown
---  52. multiempresa  →  user_tenants
---  53. obrigacoes_fiscais  →  fiscal_obligations
---  54. orcamento  →  budgets
---  55. rentabilidade
---  56. sac_conhecimento  →  sac_kb_articles, sac_quick_replies
---  57. sac_filas_equipes  →  sac_teams, sac_team_members, sac_queues
---  58. sac_module  →  sac_tickets, sac_messages, sac_ticket_historico
---  59. sac_qualidade  →  sac_ratings
---  60. sac_sla  →  sac_sla_rules
---  61. sales_channels  →  sales_channels, stores
---  62. scenarios  →  scenarios
---  63. evolucao_contas_pagar_receber
---  64. fix_modulos_logistica_relatorios_financeiro
---  65. fix_user_tenants_empresa_padrao
---  66. merge_ecommerce_module
---  67. remove_atendimento_modulo_catalogo
---  68. remove_compras_modulo_catalogo
---  69. remove_fiscal_modulo_catalogo
---  70. certificado_digital
---  71. crm_module
---  72. crm_task_notified
---  73. financial_events
---  74. integracao_ativa_flag
---  75. logistics_events
---  76. logistics_operation
---  77. modulo_conexoes
---  78. onboarding_ia
---  79. alter_fiscal_calculos_add_obrigacao
---  80. alter_modules_nativo
---  81. bancos  →  bank_accounts, bank_transactions
---  82. cartoes_corporativos  →  corporate_cards, card_transactions, card_invoices
---  83. centros_custo
---  84. compras_cotacoes  →  compras_cotacao_fornecedores, compras_cotacao_precos
---  85. contratos  →  contract_generated_entries
---  86. crm
---  87. estoque_movimentacoes
---  88. financeiro
---  89. sac_filas_equipes
---  90. tesouraria  →  bank_transfers, investments
---  91. merge_ecommerce_module
---  92. sistema: marketing (criado pelo próprio sistema)  →  marketing_tenant_setup, marketing_funnels, marketing_funnel_stages, marketing_lead_events, marketing_tracking_links, marketing_link_clicks, marketing_spend, marketing_recommendations, marketing_tasks, marketing_recovery_rules, marketing_strategies
---  93. sistema: fechamento de caixa  →  fechamentos_caixa
---  94. sistema: automações
---  95. sistema: permissões do SAC
---  96. zz_endurecimento_multiempresa
---  97. endurecimento: isolamento entre empresas e valores
+--  06. captura_fiscal  →  fiscal_captura, documentos_recebidos
+--  07. configuracoes_v2  →  audit_log
+--  08. crm_activities  →  crm_activities
+--  09. login_attempts  →  login_attempts
+--  10. modulo_conexoes  →  connection_devices, nota_importacoes
+--  11. moeda_tenants
+--  12. password_reset
+--  13. permissions_base  →  permissions, user_permissions
+--  14. tenant_id_integrations
+--  15. tenant_id_marketplace_orders
+--  16. tenant_tipo_juridico
+--  17. alertas  →  financial_alerts
+--  18. auditoria  →  audit_logs, approval_thresholds
+--  19. automation_engine  →  automations, automation_nodes, automation_edges, automation_executions, automation_logs
+--  20. automation_events  →  automation_events
+--  21. cartoes_corporativos  →  marketing_leads, marketing_segments, marketing_segment_members, marketing_campaigns
+--  22. centros_custo  →  cost_centers
+--  23. company_onboarding  →  company_onboarding
+--  24. compras_cotacoes  →  compras_cotacoes, compras_cotacao_itens
+--  25. compras_module  →  compras_fornecedores, compras_pedidos, compras_itens
+--  26. contabilidade  →  chart_of_accounts, accounting_entries, accounting_entry_lines
+--  27. contratos  →  contracts
+--  28. crm  →  crm_deals, crm_interactions, crm_tasks
+--  29. documentos  →  financial_documents
+--  30. estoque_movimentacoes  →  stock_movements
+--  31. event_types  →  event_types
+--  32. execution_pause  →  automation_execution_state
+--  33. financeiro  →  financial_entries
+--  34. fiscal_cadastro  →  company_fiscal_data
+--  35. fiscal_calculos  →  fiscal_calculos
+--  36. fiscal_documents  →  fiscal_documents
+--  37. google_integration  →  google_integrations
+--  38. integrations_catalog  →  integrations_catalog, tenant_integrations
+--  39. logistics_base  →  logistics_warehouses, logistics_carriers, logistics_shipments, logistics_tracking_events
+--  40. logistics_returns  →  logistics_returns
+--  41. logistics_transfers  →  logistics_transfers, logistics_stock_by_warehouse
+--  42. marketing_ab_tests  →  marketing_ab_tests, marketing_ab_variants, marketing_ab_assignments
+--  43. marketing_attribution  →  marketing_conversions
+--  44. marketing_forms  →  marketing_forms, marketing_form_submissions
+--  45. marketing_fundacao  →  marketing_leads, marketing_segments, marketing_segment_members, marketing_campaigns
+--  46. marketing_journeys  →  marketing_journey_enrollments
+--  47. marketing_landing_pages  →  marketing_landing_pages
+--  48. marketing_scoring  →  marketing_scoring_rules, marketing_lead_score_history
+--  49. ml_webhook_log  →  ml_webhook_log
+--  50. modules_system  →  modules_catalog, tenant_modules
+--  51. motor_automacao_financeira  →  financial_automation_rules, financial_automation_logs
+--  52. motor_financeiro  →  financial_settings, order_financial_breakdown
+--  53. multiempresa  →  user_tenants
+--  54. obrigacoes_fiscais  →  fiscal_obligations
+--  55. orcamento  →  budgets
+--  56. rentabilidade
+--  57. sac_conhecimento  →  sac_kb_articles, sac_quick_replies
+--  58. sac_filas_equipes  →  sac_teams, sac_team_members, sac_queues
+--  59. sac_module  →  sac_tickets, sac_messages, sac_ticket_historico
+--  60. sac_qualidade  →  sac_ratings
+--  61. sac_sla  →  sac_sla_rules
+--  62. sales_channels  →  sales_channels, stores
+--  63. scenarios  →  scenarios
+--  64. evolucao_contas_pagar_receber
+--  65. fix_modulos_logistica_relatorios_financeiro
+--  66. fix_user_tenants_empresa_padrao
+--  67. merge_ecommerce_module
+--  68. remove_atendimento_modulo_catalogo
+--  69. remove_compras_modulo_catalogo
+--  70. remove_fiscal_modulo_catalogo
+--  71. certificado_digital
+--  72. crm_module
+--  73. crm_task_notified
+--  74. financial_events
+--  75. integracao_ativa_flag
+--  76. logistics_events
+--  77. logistics_operation
+--  78. modulo_conexoes
+--  79. onboarding_ia
+--  80. alter_fiscal_calculos_add_obrigacao
+--  81. alter_modules_nativo
+--  82. bancos  →  bank_accounts, bank_transactions
+--  83. cartoes_corporativos  →  corporate_cards, card_transactions, card_invoices
+--  84. centros_custo
+--  85. compras_cotacoes  →  compras_cotacao_fornecedores, compras_cotacao_precos
+--  86. contratos  →  contract_generated_entries
+--  87. crm
+--  88. estoque_movimentacoes
+--  89. financeiro
+--  90. sac_filas_equipes
+--  91. tesouraria  →  bank_transfers, investments
+--  92. merge_ecommerce_module
+--  93. sistema: marketing (criado pelo próprio sistema)  →  marketing_tenant_setup, marketing_funnels, marketing_funnel_stages, marketing_lead_events, marketing_tracking_links, marketing_link_clicks, marketing_spend, marketing_recommendations, marketing_tasks, marketing_recovery_rules, marketing_strategies
+--  94. sistema: fechamento de caixa  →  fechamentos_caixa
+--  95. sistema: automações
+--  96. sistema: permissões do SAC
+--  97. zz_endurecimento_multiempresa
+--  98. endurecimento: isolamento entre empresas e valores
 -- =====================================================================================
 
-CREATE DATABASE IF NOT EXISTS `ecomflow_novo` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `ecomflow_novo`;
+CREATE DATABASE IF NOT EXISTS `ecomcapfinal` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `ecomcapfinal`;
 SET NAMES utf8mb4;
 
 -- -------------------------------------------------------------------------------------
@@ -294,7 +295,57 @@ CREATE TABLE IF NOT EXISTS aria_mensagens (
 );
 
 -- -------------------------------------------------------------------------------------
--- 06. add_configuracoes_v2.sql
+-- 06. add_captura_fiscal.sql
+-- -------------------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS fiscal_captura (
+  tenant_id INT PRIMARY KEY,
+  ativo TINYINT(1) NOT NULL DEFAULT 0,
+  ambiente TINYINT NOT NULL DEFAULT 1,
+  cnpj VARCHAR(14) NULL,
+  uf_codigo TINYINT NULL,
+  captura_nfe TINYINT(1) NOT NULL DEFAULT 1,
+  captura_cte TINYINT(1) NOT NULL DEFAULT 1,
+  captura_nfse TINYINT(1) NOT NULL DEFAULT 1,
+  ciencia_auto TINYINT(1) NOT NULL DEFAULT 1,
+  propostas_desde DATE NULL,
+  nsu_nfe VARCHAR(20) NOT NULL DEFAULT '0',
+  nsu_cte VARCHAR(20) NOT NULL DEFAULT '0',
+  nsu_nfse VARCHAR(20) NOT NULL DEFAULT '0',
+  prox_nfe DATETIME NULL,
+  prox_cte DATETIME NULL,
+  prox_nfse DATETIME NULL,
+  status_nfe VARCHAR(255) NULL,
+  status_cte VARCHAR(255) NULL,
+  status_nfse VARCHAR(255) NULL,
+  ultima_execucao DATETIME NULL,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS documentos_recebidos (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  tenant_id INT NOT NULL,
+  tipo ENUM('nfe','cte','nfse') NOT NULL,
+  chave VARCHAR(60) NOT NULL,
+  nsu VARCHAR(20) NULL,
+  situacao ENUM('resumo','completo') NOT NULL DEFAULT 'completo',
+  processamento ENUM('novo','proposta','arquivado','informativo','sem_itens') NOT NULL DEFAULT 'novo',
+  emitente VARCHAR(200) NULL,
+  emitente_doc VARCHAR(20) NULL,
+  numero VARCHAR(30) NULL,
+  valor DECIMAL(14,2) NULL,
+  emissao DATETIME NULL,
+  xml MEDIUMTEXT NULL,
+  proposta_id INT NULL,
+  ciencia_em DATETIME NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_doc_recebido (tenant_id, tipo, chave),
+  INDEX idx_doc_rec_tenant (tenant_id, tipo, created_at),
+  FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+
+-- -------------------------------------------------------------------------------------
+-- 07. add_configuracoes_v2.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE tenants ADD COLUMN pais VARCHAR(50) NOT NULL DEFAULT 'Brasil';
 CREATE TABLE audit_log (
@@ -311,7 +362,7 @@ CREATE TABLE audit_log (
 );
 
 -- -------------------------------------------------------------------------------------
--- 07. add_crm_activities.sql
+-- 08. add_crm_activities.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS crm_activities (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -324,7 +375,7 @@ CREATE TABLE IF NOT EXISTS crm_activities (
 );
 
 -- -------------------------------------------------------------------------------------
--- 08. add_login_attempts.sql
+-- 09. add_login_attempts.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE login_attempts (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -340,7 +391,7 @@ CREATE TABLE login_attempts (
 );
 
 -- -------------------------------------------------------------------------------------
--- 09. add_modulo_conexoes.sql
+-- 10. add_modulo_conexoes.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE products ADD COLUMN codigo_barras VARCHAR(64) NULL;
 CREATE INDEX idx_products_barras ON products (tenant_id, codigo_barras);
@@ -376,20 +427,20 @@ CREATE TABLE IF NOT EXISTS nota_importacoes (
 );
 
 -- -------------------------------------------------------------------------------------
--- 10. add_moeda_tenants.sql
+-- 11. add_moeda_tenants.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE tenants
   ADD COLUMN moeda VARCHAR(3) NOT NULL DEFAULT 'BRL' AFTER trial_ends_at;
 
 -- -------------------------------------------------------------------------------------
--- 11. add_password_reset.sql
+-- 12. add_password_reset.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE users
   ADD COLUMN reset_token VARCHAR(64) NULL,
   ADD COLUMN reset_token_expires DATETIME NULL;
 
 -- -------------------------------------------------------------------------------------
--- 12. add_permissions_base.sql
+-- 13. add_permissions_base.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE permissions (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -421,26 +472,26 @@ INSERT INTO permissions (chave, label, modulo, descricao) VALUES
   ('relatorios.ver', 'Ver Relatórios', 'relatorios', 'Visualizar relatorios e dashboard executivo');
 
 -- -------------------------------------------------------------------------------------
--- 13. add_tenant_id_integrations.sql
+-- 14. add_tenant_id_integrations.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE integrations ADD COLUMN tenant_id INT NULL AFTER id;
 ALTER TABLE integrations ADD FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE;
 ALTER TABLE integrations ADD UNIQUE KEY uk_tenant_marketplace (tenant_id, marketplace);
 
 -- -------------------------------------------------------------------------------------
--- 14. add_tenant_id_marketplace_orders.sql
+-- 15. add_tenant_id_marketplace_orders.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE marketplace_orders ADD COLUMN tenant_id INT NULL AFTER id;
 ALTER TABLE marketplace_orders ADD FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE;
 
 -- -------------------------------------------------------------------------------------
--- 15. add_tenant_tipo_juridico.sql
+-- 16. add_tenant_tipo_juridico.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE tenants
   ADD COLUMN tipo_juridico ENUM('mei','me','epp','ltda','outros','nao_definido') NOT NULL DEFAULT 'nao_definido';
 
 -- -------------------------------------------------------------------------------------
--- 16. create_alertas.sql
+-- 17. create_alertas.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS financial_alerts (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -459,7 +510,7 @@ CREATE TABLE IF NOT EXISTS financial_alerts (
 );
 
 -- -------------------------------------------------------------------------------------
--- 17. create_auditoria.sql
+-- 18. create_auditoria.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS audit_logs (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -487,7 +538,7 @@ SELECT id FROM tenants t
 WHERE NOT EXISTS (SELECT 1 FROM approval_thresholds at WHERE at.tenant_id = t.id);
 
 -- -------------------------------------------------------------------------------------
--- 18. create_automation_engine.sql
+-- 19. create_automation_engine.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS automations (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -557,7 +608,7 @@ CREATE TABLE IF NOT EXISTS automation_logs (
 );
 
 -- -------------------------------------------------------------------------------------
--- 19. create_automation_events.sql
+-- 20. create_automation_events.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS automation_events (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -571,7 +622,7 @@ CREATE TABLE IF NOT EXISTS automation_events (
 );
 
 -- -------------------------------------------------------------------------------------
--- 20. create_cartoes_corporativos.sql
+-- 21. create_cartoes_corporativos.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS marketing_leads (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -638,7 +689,7 @@ CREATE TABLE IF NOT EXISTS marketing_campaigns (
 );
 
 -- -------------------------------------------------------------------------------------
--- 21. create_centros_custo.sql
+-- 22. create_centros_custo.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS cost_centers (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -658,7 +709,7 @@ FROM tenants t
 WHERE NOT EXISTS (SELECT 1 FROM cost_centers c WHERE c.tenant_id = t.id AND c.codigo = 'GERAL');
 
 -- -------------------------------------------------------------------------------------
--- 22. create_company_onboarding.sql
+-- 23. create_company_onboarding.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS company_onboarding (
   tenant_id INT PRIMARY KEY,
@@ -674,7 +725,7 @@ CREATE TABLE IF NOT EXISTS company_onboarding (
 );
 
 -- -------------------------------------------------------------------------------------
--- 23. create_compras_cotacoes.sql
+-- 24. create_compras_cotacoes.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE compras_cotacoes (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -698,7 +749,7 @@ CREATE TABLE compras_cotacao_itens (
 );
 
 -- -------------------------------------------------------------------------------------
--- 24. create_compras_module.sql
+-- 25. create_compras_module.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE compras_fornecedores (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -740,7 +791,7 @@ CREATE TABLE compras_itens (
 );
 
 -- -------------------------------------------------------------------------------------
--- 25. create_contabilidade.sql
+-- 26. create_contabilidade.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS chart_of_accounts (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -835,7 +886,7 @@ FROM tenants t
 WHERE NOT EXISTS (SELECT 1 FROM chart_of_accounts c WHERE c.tenant_id = t.id AND c.codigo = '4.1.01');
 
 -- -------------------------------------------------------------------------------------
--- 26. create_contratos.sql
+-- 27. create_contratos.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS contracts (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -863,7 +914,7 @@ CREATE INDEX idx_contracts_tenant ON contracts(tenant_id);
 CREATE INDEX idx_contracts_status ON contracts(tenant_id, status);
 
 -- -------------------------------------------------------------------------------------
--- 27. create_crm.sql
+-- 28. create_crm.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS crm_deals (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -913,7 +964,7 @@ CREATE TABLE IF NOT EXISTS crm_tasks (
 );
 
 -- -------------------------------------------------------------------------------------
--- 28. create_documentos.sql
+-- 29. create_documentos.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS financial_documents (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -934,7 +985,7 @@ CREATE TABLE IF NOT EXISTS financial_documents (
 );
 
 -- -------------------------------------------------------------------------------------
--- 29. create_estoque_movimentacoes.sql
+-- 30. create_estoque_movimentacoes.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS stock_movements (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -953,7 +1004,7 @@ CREATE TABLE IF NOT EXISTS stock_movements (
 );
 
 -- -------------------------------------------------------------------------------------
--- 30. create_event_types.sql
+-- 31. create_event_types.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS event_types (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -972,7 +1023,7 @@ INSERT IGNORE INTO event_types (code, label, category, description, module) VALU
   ('STOCK_LOW',     'Estoque baixo', 'estoque', 'Disparado quando o estoque de um produto atinge o nível mínimo (≤10)', 'ecommerce');
 
 -- -------------------------------------------------------------------------------------
--- 31. create_execution_pause.sql
+-- 32. create_execution_pause.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE automation_executions
   MODIFY status ENUM('queued','running','waiting','success','failed','cancelled') DEFAULT 'queued';
@@ -990,7 +1041,7 @@ CREATE TABLE IF NOT EXISTS automation_execution_state (
 );
 
 -- -------------------------------------------------------------------------------------
--- 32. create_financeiro.sql
+-- 33. create_financeiro.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS financial_entries (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1008,7 +1059,7 @@ CREATE TABLE IF NOT EXISTS financial_entries (
 );
 
 -- -------------------------------------------------------------------------------------
--- 33. create_fiscal_cadastro.sql
+-- 34. create_fiscal_cadastro.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS company_fiscal_data (
   tenant_id INT PRIMARY KEY,
@@ -1038,7 +1089,7 @@ CREATE TABLE IF NOT EXISTS company_fiscal_data (
 );
 
 -- -------------------------------------------------------------------------------------
--- 34. create_fiscal_calculos.sql
+-- 35. create_fiscal_calculos.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS fiscal_calculos (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1059,7 +1110,7 @@ CREATE TABLE IF NOT EXISTS fiscal_calculos (
 );
 
 -- -------------------------------------------------------------------------------------
--- 35. create_fiscal_documents.sql
+-- 36. create_fiscal_documents.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE fiscal_documents (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1084,7 +1135,7 @@ CREATE TABLE fiscal_documents (
 );
 
 -- -------------------------------------------------------------------------------------
--- 36. create_google_integration.sql
+-- 37. create_google_integration.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS google_integrations (
   tenant_id INT PRIMARY KEY,
@@ -1098,7 +1149,7 @@ CREATE TABLE IF NOT EXISTS google_integrations (
 );
 
 -- -------------------------------------------------------------------------------------
--- 37. create_integrations_catalog.sql
+-- 38. create_integrations_catalog.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS integrations_catalog (
   id VARCHAR(50) PRIMARY KEY,
@@ -1135,7 +1186,7 @@ CREATE TABLE IF NOT EXISTS tenant_integrations (
 );
 
 -- -------------------------------------------------------------------------------------
--- 38. create_logistics_base.sql
+-- 39. create_logistics_base.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE logistics_warehouses (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1206,7 +1257,7 @@ CREATE TABLE logistics_tracking_events (
 );
 
 -- -------------------------------------------------------------------------------------
--- 39. create_logistics_returns.sql
+-- 40. create_logistics_returns.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE logistics_returns (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1228,7 +1279,7 @@ CREATE TABLE logistics_returns (
 );
 
 -- -------------------------------------------------------------------------------------
--- 40. create_logistics_transfers.sql
+-- 41. create_logistics_transfers.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE logistics_transfers (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1262,7 +1313,7 @@ CREATE TABLE logistics_stock_by_warehouse (
 );
 
 -- -------------------------------------------------------------------------------------
--- 41. create_marketing_ab_tests.sql
+-- 42. create_marketing_ab_tests.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS marketing_ab_tests (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1298,7 +1349,7 @@ CREATE TABLE IF NOT EXISTS marketing_ab_assignments (
 );
 
 -- -------------------------------------------------------------------------------------
--- 42. create_marketing_attribution.sql
+-- 43. create_marketing_attribution.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS marketing_conversions (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1320,7 +1371,7 @@ INSERT IGNORE INTO event_types (code, label, category, description, module) VALU
   ('campaign_conversion', 'Conversao de campanha', 'marketing', 'Disparado quando um pedido e atribuido a uma campanha de marketing', 'marketing');
 
 -- -------------------------------------------------------------------------------------
--- 43. create_marketing_forms.sql
+-- 44. create_marketing_forms.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS marketing_forms (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1350,7 +1401,7 @@ CREATE TABLE IF NOT EXISTS marketing_form_submissions (
 );
 
 -- -------------------------------------------------------------------------------------
--- 44. create_marketing_fundacao.sql
+-- 45. create_marketing_fundacao.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS marketing_leads (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1421,7 +1472,7 @@ INSERT IGNORE INTO event_types (code, label, category, description, module) VALU
   ('campaign_started', 'Campanha iniciada', 'marketing', 'Disparado quando uma campanha de marketing e ativada', 'marketing');
 
 -- -------------------------------------------------------------------------------------
--- 45. create_marketing_journeys.sql
+-- 46. create_marketing_journeys.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS marketing_journey_enrollments (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1437,7 +1488,7 @@ CREATE TABLE IF NOT EXISTS marketing_journey_enrollments (
 );
 
 -- -------------------------------------------------------------------------------------
--- 46. create_marketing_landing_pages.sql
+-- 47. create_marketing_landing_pages.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS marketing_landing_pages (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1459,7 +1510,7 @@ CREATE TABLE IF NOT EXISTS marketing_landing_pages (
 );
 
 -- -------------------------------------------------------------------------------------
--- 47. create_marketing_scoring.sql
+-- 48. create_marketing_scoring.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS marketing_scoring_rules (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1492,7 +1543,7 @@ INSERT INTO marketing_scoring_rules (tenant_id, event_type, pontos, descricao) V
   (1, 'lead_inativo', -20, 'Lead marcado como inativo');
 
 -- -------------------------------------------------------------------------------------
--- 48. create_ml_webhook_log.sql
+-- 49. create_ml_webhook_log.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE ml_webhook_log (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1503,7 +1554,7 @@ CREATE TABLE ml_webhook_log (
 );
 
 -- -------------------------------------------------------------------------------------
--- 49. create_modules_system.sql
+-- 50. create_modules_system.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS modules_catalog (
   id VARCHAR(50) PRIMARY KEY,
@@ -1537,7 +1588,7 @@ CREATE TABLE IF NOT EXISTS tenant_modules (
 );
 
 -- -------------------------------------------------------------------------------------
--- 50. create_motor_automacao_financeira.sql
+-- 51. create_motor_automacao_financeira.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS financial_automation_rules (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1576,7 +1627,7 @@ CREATE TABLE IF NOT EXISTS financial_automation_logs (
 );
 
 -- -------------------------------------------------------------------------------------
--- 51. create_motor_financeiro.sql
+-- 52. create_motor_financeiro.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE products ADD COLUMN custo_unitario DECIMAL(10,2) NOT NULL DEFAULT 0;
 CREATE TABLE IF NOT EXISTS financial_settings (
@@ -1612,7 +1663,7 @@ CREATE TABLE IF NOT EXISTS order_financial_breakdown (
 );
 
 -- -------------------------------------------------------------------------------------
--- 52. create_multiempresa.sql
+-- 53. create_multiempresa.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS user_tenants (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1633,7 +1684,7 @@ ON DUPLICATE KEY UPDATE is_default = 1;
 CREATE INDEX idx_user_tenants_user ON user_tenants(user_id);
 
 -- -------------------------------------------------------------------------------------
--- 53. create_obrigacoes_fiscais.sql
+-- 54. create_obrigacoes_fiscais.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS fiscal_obligations (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1655,7 +1706,7 @@ CREATE TABLE IF NOT EXISTS fiscal_obligations (
 );
 
 -- -------------------------------------------------------------------------------------
--- 54. create_orcamento.sql
+-- 55. create_orcamento.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS budgets (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1674,12 +1725,12 @@ CREATE TABLE IF NOT EXISTS budgets (
 );
 
 -- -------------------------------------------------------------------------------------
--- 55. create_rentabilidade.sql
+-- 56. create_rentabilidade.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE orders ADD COLUMN canal VARCHAR(50) NOT NULL DEFAULT 'loja_propria';
 
 -- -------------------------------------------------------------------------------------
--- 56. create_sac_conhecimento.sql
+-- 57. create_sac_conhecimento.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE sac_kb_articles (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1706,7 +1757,7 @@ CREATE TABLE sac_quick_replies (
 );
 
 -- -------------------------------------------------------------------------------------
--- 57. create_sac_filas_equipes.sql
+-- 58. create_sac_filas_equipes.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE sac_teams (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1736,7 +1787,7 @@ CREATE TABLE sac_queues (
 );
 
 -- -------------------------------------------------------------------------------------
--- 58. create_sac_module.sql
+-- 59. create_sac_module.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE sac_tickets (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1784,7 +1835,7 @@ CREATE TABLE sac_ticket_historico (
 );
 
 -- -------------------------------------------------------------------------------------
--- 59. create_sac_qualidade.sql
+-- 60. create_sac_qualidade.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE sac_ratings (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1799,7 +1850,7 @@ CREATE TABLE sac_ratings (
 );
 
 -- -------------------------------------------------------------------------------------
--- 60. create_sac_sla.sql
+-- 61. create_sac_sla.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE sac_sla_rules (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1817,7 +1868,7 @@ UNION ALL SELECT id, 'normal', 240, 1440 FROM tenants
 UNION ALL SELECT id, 'baixa', 480, 4320 FROM tenants;
 
 -- -------------------------------------------------------------------------------------
--- 61. create_sales_channels.sql
+-- 62. create_sales_channels.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS sales_channels (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1857,7 +1908,7 @@ SET o.sales_channel_id = sc.id
 WHERE o.sales_channel_id IS NULL;
 
 -- -------------------------------------------------------------------------------------
--- 62. create_scenarios.sql
+-- 63. create_scenarios.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS scenarios (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -1871,7 +1922,7 @@ CREATE TABLE IF NOT EXISTS scenarios (
 CREATE INDEX idx_scenarios_tenant ON scenarios(tenant_id);
 
 -- -------------------------------------------------------------------------------------
--- 63. evolucao_contas_pagar_receber.sql
+-- 64. evolucao_contas_pagar_receber.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE financial_entries
   ADD COLUMN entidade_nome VARCHAR(150) NULL COMMENT 'nome do fornecedor (despesa) ou cliente (receita)' AFTER descricao,
@@ -1887,7 +1938,7 @@ ALTER TABLE financial_entries
 CREATE INDEX idx_financial_entries_grupo ON financial_entries(grupo_parcelamento);
 
 -- -------------------------------------------------------------------------------------
--- 64. fix_modulos_logistica_relatorios_financeiro.sql
+-- 65. fix_modulos_logistica_relatorios_financeiro.sql
 -- -------------------------------------------------------------------------------------
 UPDATE modules_catalog SET disponivel = 1 WHERE id = 'financeiro';
 UPDATE modules_catalog SET rota = '/logistica',  disponivel = 1 WHERE id = 'logistica';
@@ -1899,7 +1950,7 @@ JOIN modules_catalog m ON m.id IN ('logistica', 'relatorios')
 WHERE t.ativo = 1;
 
 -- -------------------------------------------------------------------------------------
--- 65. fix_user_tenants_empresa_padrao.sql
+-- 66. fix_user_tenants_empresa_padrao.sql
 -- -------------------------------------------------------------------------------------
 INSERT INTO user_tenants (user_id, tenant_id, role, is_default)
 SELECT u.id, u.tenant_id, u.role, 1
@@ -1914,7 +1965,7 @@ JOIN users u ON u.id = ut.user_id AND u.tenant_id = ut.tenant_id
 SET ut.role = u.role;
 
 -- -------------------------------------------------------------------------------------
--- 66. merge_ecommerce_module.sql
+-- 67. merge_ecommerce_module.sql
 -- -------------------------------------------------------------------------------------
 INSERT INTO tenant_modules (tenant_id, module_id, status)
 SELECT DISTINCT tenant_id, 'ecommerce', 'active'
@@ -1924,23 +1975,23 @@ ON DUPLICATE KEY UPDATE status = 'active';
 DELETE FROM modules_catalog WHERE id IN ('produtos', 'pedidos', 'clientes');
 
 -- -------------------------------------------------------------------------------------
--- 67. remove_atendimento_modulo_catalogo.sql
+-- 68. remove_atendimento_modulo_catalogo.sql
 -- -------------------------------------------------------------------------------------
 DELETE FROM tenant_modules WHERE module_id = 'atendimento';
 DELETE FROM modules_catalog WHERE id = 'atendimento';
 
 -- -------------------------------------------------------------------------------------
--- 68. remove_compras_modulo_catalogo.sql
+-- 69. remove_compras_modulo_catalogo.sql
 -- -------------------------------------------------------------------------------------
 DELETE FROM modules_catalog WHERE id = 'compras';
 
 -- -------------------------------------------------------------------------------------
--- 69. remove_fiscal_modulo_catalogo.sql
+-- 70. remove_fiscal_modulo_catalogo.sql
 -- -------------------------------------------------------------------------------------
 DELETE FROM modules_catalog WHERE id = 'fiscal';
 
 -- -------------------------------------------------------------------------------------
--- 70. add_certificado_digital.sql
+-- 71. add_certificado_digital.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE company_fiscal_data ADD COLUMN certificado_arquivo LONGBLOB NULL;
 ALTER TABLE company_fiscal_data ADD COLUMN certificado_senha_criptografada VARBINARY(512) NULL;
@@ -1949,7 +2000,7 @@ ALTER TABLE company_fiscal_data ADD COLUMN certificado_status ENUM('nao_configur
 ALTER TABLE company_fiscal_data ADD COLUMN certificado_nome_arquivo VARCHAR(255) NULL;
 
 -- -------------------------------------------------------------------------------------
--- 71. add_crm_module.sql
+-- 72. add_crm_module.sql
 -- -------------------------------------------------------------------------------------
 INSERT IGNORE INTO modules_catalog (id, label, descricao, icon, rota, disponivel)
 VALUES ('crm', 'CRM', 'Pipeline de vendas, oportunidades e relacionamento com clientes', '💼', '/crm/pipeline', 1);
@@ -1957,7 +2008,7 @@ INSERT IGNORE INTO tenant_modules (tenant_id, module_id, status)
 VALUES (1, 'crm', 'active');
 
 -- -------------------------------------------------------------------------------------
--- 72. add_crm_task_notified.sql
+-- 73. add_crm_task_notified.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE crm_tasks
   ADD COLUMN overdue_notified_at DATETIME NULL AFTER prazo;
@@ -1965,7 +2016,7 @@ INSERT IGNORE INTO event_types (code, label, category, description, module) VALU
   ('crm_task_overdue', 'Tarefa de CRM vencida', 'crm', 'Disparado uma unica vez quando uma tarefa do CRM passa do prazo sem ser concluida', 'crm');
 
 -- -------------------------------------------------------------------------------------
--- 73. add_financial_events.sql
+-- 74. add_financial_events.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE financial_entries
   ADD COLUMN overdue_notified_at DATETIME NULL AFTER data_vencimento;
@@ -1973,13 +2024,13 @@ INSERT IGNORE INTO event_types (code, label, category, description, module) VALU
   ('financial.account_receivable.overdue', 'Conta a receber vencida', 'financeiro', 'Disparado uma unica vez quando uma conta a receber ultrapassa a data de vencimento sem ter sido paga', 'financeiro');
 
 -- -------------------------------------------------------------------------------------
--- 74. add_integracao_ativa_flag.sql
+-- 75. add_integracao_ativa_flag.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE integrations_catalog ADD COLUMN sincronizacao_real BOOLEAN NOT NULL DEFAULT FALSE;
 UPDATE integrations_catalog SET sincronizacao_real = TRUE WHERE id = 'mercadolivre';
 
 -- -------------------------------------------------------------------------------------
--- 75. add_logistics_events.sql
+-- 76. add_logistics_events.sql
 -- -------------------------------------------------------------------------------------
 INSERT INTO event_types (code, label, category, description, module) VALUES
   ('ORDER_PICKING_STARTED', 'Separacao iniciada', 'logistica', 'Disparado quando a separacao de um envio comeca', 'logistica'),
@@ -1991,7 +2042,7 @@ INSERT INTO event_types (code, label, category, description, module) VALUES
   ('RETURN_RECEIVED', 'Devolucao recebida', 'logistica', 'Disparado quando um produto devolvido e recebido de volta', 'logistica');
 
 -- -------------------------------------------------------------------------------------
--- 76. add_logistics_operation.sql
+-- 77. add_logistics_operation.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE logistics_shipments
   ADD COLUMN separacao_operador_id INT NULL AFTER prioridade,
@@ -2004,13 +2055,13 @@ ALTER TABLE logistics_shipments
   ADD FOREIGN KEY (embalagem_operador_id) REFERENCES users(id) ON DELETE SET NULL;
 
 -- -------------------------------------------------------------------------------------
--- 77. add_modulo_conexoes.sql
+-- 78. add_modulo_conexoes.sql
 -- -------------------------------------------------------------------------------------
 INSERT IGNORE INTO modules_catalog (id, label, descricao, icon, rota, disponivel)
 VALUES ('conexoes', 'Conexões', 'Leitor de código de barras e QR code, impressoras e leitura de nota fiscal por foto', '🔌', '/conexoes/leitor', 1);
 
 -- -------------------------------------------------------------------------------------
--- 78. add_onboarding_ia.sql
+-- 79. add_onboarding_ia.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE company_onboarding ADD COLUMN descricao_empresa LONGTEXT NULL;
 ALTER TABLE company_onboarding ADD COLUMN documento_nome VARCHAR(255) NULL;
@@ -2019,7 +2070,7 @@ ALTER TABLE company_onboarding ADD COLUMN plano_ia JSON NULL;
 ALTER TABLE company_onboarding ADD COLUMN resumo_ia TEXT NULL;
 
 -- -------------------------------------------------------------------------------------
--- 79. alter_fiscal_calculos_add_obrigacao.sql
+-- 80. alter_fiscal_calculos_add_obrigacao.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE fiscal_calculos
   ADD COLUMN obrigacao_id INT DEFAULT NULL AFTER financial_entry_id,
@@ -2027,14 +2078,14 @@ ALTER TABLE fiscal_calculos
     FOREIGN KEY (obrigacao_id) REFERENCES fiscal_obligations(id) ON DELETE SET NULL;
 
 -- -------------------------------------------------------------------------------------
--- 80. alter_modules_nativo.sql
+-- 81. alter_modules_nativo.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE modules_catalog
   ADD COLUMN nativo TINYINT(1) NOT NULL DEFAULT 0;
 UPDATE modules_catalog SET nativo = 1 WHERE id IN ('automacoes', 'integracoes', 'financeiro');
 
 -- -------------------------------------------------------------------------------------
--- 81. create_bancos.sql
+-- 82. create_bancos.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS bank_accounts (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -2073,7 +2124,7 @@ CREATE TABLE IF NOT EXISTS bank_transactions (
 );
 
 -- -------------------------------------------------------------------------------------
--- 82. create_cartoes_corporativos.sql
+-- 83. create_cartoes_corporativos.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS corporate_cards (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -2125,7 +2176,7 @@ INSERT IGNORE INTO event_types (code, label, category, description, module) VALU
   ('campaign_started', 'Campanha iniciada', 'marketing', 'Disparado quando uma campanha de marketing e ativada', 'marketing');
 
 -- -------------------------------------------------------------------------------------
--- 83. create_centros_custo.sql
+-- 84. create_centros_custo.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE financial_entries ADD COLUMN cost_center_id INT NULL AFTER categoria;
 UPDATE financial_entries fe
@@ -2146,7 +2197,7 @@ ALTER TABLE accounting_entry_lines
   ADD CONSTRAINT fk_accounting_lines_cost_center FOREIGN KEY (cost_center_id) REFERENCES cost_centers(id);
 
 -- -------------------------------------------------------------------------------------
--- 84. create_compras_cotacoes.sql
+-- 85. create_compras_cotacoes.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE compras_cotacao_fornecedores (
   cotacao_id INT NOT NULL,
@@ -2167,7 +2218,7 @@ CREATE TABLE compras_cotacao_precos (
 );
 
 -- -------------------------------------------------------------------------------------
--- 85. create_contratos.sql
+-- 86. create_contratos.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS contract_generated_entries (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -2181,7 +2232,7 @@ CREATE TABLE IF NOT EXISTS contract_generated_entries (
 );
 
 -- -------------------------------------------------------------------------------------
--- 86. create_crm.sql
+-- 87. create_crm.sql
 -- -------------------------------------------------------------------------------------
 INSERT IGNORE INTO event_types (code, label, category, description, module) VALUES
   ('deal_created', 'Oportunidade criada', 'crm', 'Disparado quando uma nova oportunidade e criada no pipeline', 'crm'),
@@ -2190,24 +2241,24 @@ INSERT IGNORE INTO event_types (code, label, category, description, module) VALU
   ('deal_lost', 'Oportunidade perdida', 'crm', 'Disparado quando uma oportunidade e marcada como perdida', 'crm');
 
 -- -------------------------------------------------------------------------------------
--- 87. create_estoque_movimentacoes.sql
+-- 88. create_estoque_movimentacoes.sql
 -- -------------------------------------------------------------------------------------
 INSERT IGNORE INTO event_types (code, label, category, description, module) VALUES
   ('stock_movement', 'Movimentacao de estoque', 'estoque', 'Disparado sempre que o estoque de um produto e alterado (entrada, saida ou ajuste)', 'estoque');
 
 -- -------------------------------------------------------------------------------------
--- 88. create_financeiro.sql
+-- 89. create_financeiro.sql
 -- -------------------------------------------------------------------------------------
 UPDATE modules_catalog SET rota = '/financeiro' WHERE id = 'financeiro';
 
 -- -------------------------------------------------------------------------------------
--- 89. create_sac_filas_equipes.sql
+-- 90. create_sac_filas_equipes.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE sac_tickets ADD COLUMN queue_id INT NULL AFTER categoria;
 ALTER TABLE sac_tickets ADD FOREIGN KEY (queue_id) REFERENCES sac_queues(id) ON DELETE SET NULL;
 
 -- -------------------------------------------------------------------------------------
--- 90. create_tesouraria.sql
+-- 91. create_tesouraria.sql
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS bank_transfers (
   id INT AUTO_INCREMENT PRIMARY KEY,
@@ -2242,13 +2293,13 @@ CREATE TABLE IF NOT EXISTS investments (
 );
 
 -- -------------------------------------------------------------------------------------
--- 91. merge_ecommerce_module.sql
+-- 92. merge_ecommerce_module.sql
 -- -------------------------------------------------------------------------------------
 INSERT IGNORE INTO modules_catalog (id, label, descricao, icon, rota, disponivel, nativo)
 VALUES ('ecommerce', 'E-commerce', 'Gerencie seus produtos, pedidos e clientes em um só lugar.', '🛒', '/products', 1, 0);
 
 -- -------------------------------------------------------------------------------------
--- 92. sistema: marketing (criado pelo próprio sistema)
+-- 93. sistema: marketing (criado pelo próprio sistema)
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS marketing_tenant_setup (
     tenant_id INT PRIMARY KEY,
@@ -2443,7 +2494,7 @@ INSERT IGNORE INTO event_types (code, label, category, description, module) VALU
 INSERT IGNORE INTO event_types (code, label, category, description, module) VALUES ('marketing_tarefa_criada', 'Tarefa de marketing criada', 'marketing', 'Disparado quando uma tarefa de marketing é criada', 'marketing');
 
 -- -------------------------------------------------------------------------------------
--- 93. sistema: fechamento de caixa
+-- 94. sistema: fechamento de caixa
 -- -------------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS fechamentos_caixa (
       id INT AUTO_INCREMENT PRIMARY KEY,
@@ -2467,7 +2518,7 @@ CREATE TABLE IF NOT EXISTS fechamentos_caixa (
     );
 
 -- -------------------------------------------------------------------------------------
--- 94. sistema: automações
+-- 95. sistema: automações
 -- -------------------------------------------------------------------------------------
 ALTER TABLE `automations` ADD COLUMN `settings` JSON NULL;
 ALTER TABLE `automation_executions` ADD COLUMN `mode` VARCHAR(20) NOT NULL DEFAULT 'trigger';
@@ -2475,14 +2526,14 @@ ALTER TABLE `automation_executions` ADD COLUMN `parent_execution_id` INT NULL;
 ALTER TABLE `automation_executions` ADD COLUMN `retry_of` INT NULL;
 
 -- -------------------------------------------------------------------------------------
--- 95. sistema: permissões do SAC
+-- 96. sistema: permissões do SAC
 -- -------------------------------------------------------------------------------------
 INSERT IGNORE INTO permissions (chave, label, modulo, descricao) VALUES
     ('sac.ver', 'Ver SAC', 'sac', 'Visualizar tickets e métricas do SAC'),
     ('sac.editar', 'Editar SAC', 'sac', 'Criar e atualizar tickets do SAC');
 
 -- -------------------------------------------------------------------------------------
--- 96. zz_endurecimento_multiempresa.sql
+-- 97. zz_endurecimento_multiempresa.sql
 -- -------------------------------------------------------------------------------------
 ALTER TABLE card_transactions ADD INDEX idx_card_transactions_tenant (tenant_id);
 ALTER TABLE marketing_form_submissions ADD INDEX idx_marketing_form_submissions_tenant (tenant_id);
@@ -2513,7 +2564,7 @@ ALTER TABLE tenant_integrations ADD CONSTRAINT fk_tenant_integrations_tenant FOR
 ALTER TABLE tenant_modules ADD CONSTRAINT fk_tenant_modules_tenant FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE;
 
 -- -------------------------------------------------------------------------------------
--- 97. endurecimento: isolamento entre empresas e valores
+-- 98. endurecimento: isolamento entre empresas e valores
 -- -------------------------------------------------------------------------------------
 DROP TRIGGER IF EXISTS `trg_iso_stock_movements_bi`;
 DELIMITER $$
@@ -3845,4 +3896,4 @@ ALTER TABLE `orders` ADD CONSTRAINT `chk_orders_total` CHECK (total >= 0);
 ALTER TABLE `order_items` ADD CONSTRAINT `chk_order_items_qtd` CHECK (quantidade > 0);
 ALTER TABLE `order_items` ADD CONSTRAINT `chk_order_items_preco` CHECK (preco_unitario >= 0);
 
--- Fim. Confira: SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'ecomflow_novo';  (esperado: 120)
+-- Fim. Confira: SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'ecomcapfinal';  (esperado: 122)
