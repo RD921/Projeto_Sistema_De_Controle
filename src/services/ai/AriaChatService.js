@@ -68,6 +68,20 @@ function respostaRapida(mensagens) {
   return null;
 }
 
+// Modelos pequenos às vezes respondem "incluí/cadastrei" sem ter chamado nenhuma ferramenta, ou seja, sem gerar proposta.
+// Se o usuário pediu uma gravação e a resposta afirma que foi feito, mas nenhuma proposta existe, a afirmação é falsa: troca por um aviso honesto.
+const norm = (t) => String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const PEDIDO_GRAVAR = /\b(inclu[ai]|incluir|inserir|insira|cadastr\w*|lanc[ae]\w*|registr\w*|adicion\w*|cri[ae]\w*|anot\w*|salv\w*|alter\w*|atualiz\w*|troc\w*|muda\w*|ajust\w*|baix[ae]\w*|d[eê] entrada|dar entrada|fech\w*)\b/;
+const AFIRMA_FEITO = /\b(inclu[ií]d[oa]s?|incluimos|incluí|cadastrad[oa]s?|cadastrei|cadastramos|registrad[oa]s?|registrei|lancad[oa]s?|lancei|criad[oa]s?|criei|adicionad[oa]s?|adicionei|salv[oa]s?|salvei|atualizad[oa]s?|atualizei|alterad[oa]s?|alterei|ja (foi|esta)|foi (feito|conclu\w+|inserid\w+)|com sucesso|tudo certo)\b/;
+function corrigirAfirmacaoFalsa(textoResposta, acaoProposta, pedidoUsuario) {
+  if (acaoProposta) return textoResposta;
+  const u = norm(pedidoUsuario).trim();
+  if (/^(quant|qual|quais|quem|onde|quando|mostr|list|consult|me (diga|mostre|fale)|tem |existe)/.test(u)) return textoResposta; // pergunta, não pedido de gravação
+  if (!PEDIDO_GRAVAR.test(u)) return textoResposta;
+  if (!AFIRMA_FEITO.test(norm(textoResposta))) return textoResposta;
+  return "⚠️ Atenção: eu NÃO gravei nada no sistema. Não gerei nenhuma proposta para você confirmar com o PIN, então nada foi incluído ou alterado.\n\nPode ter sido um erro meu ao entender o pedido. Tente de novo dizendo o que quer incluir e os dados principais (por exemplo: \"cadastre o produto Shampoo 300ml, preço 29,90, estoque 10\"). Quando eu preparar certo, aparece o cartão da proposta com o botão para confirmar com o PIN.";
+}
+
 async function chat(tenantId, mensagens = [], usuarioId = null) {
   const rapida = respostaRapida(mensagens);
   if (rapida) return { texto: rapida, acaoProposta: null };
@@ -140,10 +154,10 @@ async function chat(tenantId, mensagens = [], usuarioId = null) {
     }
 
     const textoFinal = content.parts?.find(p => p.text)?.text;
-    return { texto: textoFinal || "Não consegui gerar uma resposta agora.", acaoProposta };
+    return { texto: corrigirAfirmacaoFalsa(textoFinal || "Não consegui gerar uma resposta agora.", acaoProposta, ultimaDoUsuario?.text), acaoProposta };
   }
 
   return { texto: "A consulta ficou complexa demais e não terminou a tempo. Pode reformular a pergunta de forma mais específica?", acaoProposta };
 }
 
-module.exports = { chat };
+module.exports = { chat, corrigirAfirmacaoFalsa };
