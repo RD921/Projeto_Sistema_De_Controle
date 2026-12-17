@@ -83,11 +83,21 @@ async function processar(tenantId, usuarioId) {
       "SELECT role, texto FROM aria_mensagens WHERE tenant_id = ? AND usuario_id = ? ORDER BY id DESC LIMIT ?",
       [tenantId, usuarioId, CONTEXTO]);
     const mensagens = recentes.reverse().map(r => ({ role: r.role, text: r.texto }));
-    const { texto, acaoProposta } = await ariaChat.chat(tenantId, mensagens, usuarioId);
+    let { texto, acaoProposta } = await ariaChat.chat(tenantId, mensagens, usuarioId);
+    if (acaoProposta) {
+      // Sem PIN a confirmação falha: avisa já, na própria resposta
+      try {
+        const [[u]] = await pool.query("SELECT aria_pin_hash FROM users WHERE id = ? AND tenant_id = ?", [usuarioId, tenantId]);
+        if (u && !u.aria_pin_hash) texto += "\n\n⚠️ Você ainda não definiu o seu PIN de autorização, então não vai conseguir confirmar. Defina em Configurações > IA e depois confirme aqui.";
+      } catch {}
+    }
     await salvar(tenantId, usuarioId, "assistant", texto, acaoProposta ? { ...acaoProposta } : null, false);
   } catch (err) {
     console.error("[ARIA CHAT ERROR]", err.message);
-    try { await salvar(tenantId, usuarioId, "assistant", "Erro ao conectar. Tente novamente.", null, false); } catch {}
+    const motivo = /ECONNREFUSED|fetch failed|socket hang up|ENOTFOUND|ECONNRESET/i.test(err.message + (err.code || ""))
+      ? "Não consegui falar com a IA (o Ollama está ligado? Rode `ollama list` para conferir)."
+      : `Erro ao processar: ${String(err.message).slice(0, 160)}.`;
+    try { await salvar(tenantId, usuarioId, "assistant", `${motivo} Tente novamente.`, null, false); } catch {}
   } finally {
     emProcesso.delete(chave(tenantId, usuarioId));
   }

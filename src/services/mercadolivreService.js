@@ -50,8 +50,6 @@ async function refreshAccessToken(refreshToken) {
         [newTokens.access_token, newTokens.refresh_token, newExpires, integration.id]
       );
       return { token: newTokens.access_token, sellerId: integration.seller_id };
-    
-    return { token: newTokens.access_token, sellerId: integration.seller_id };
   }
   return { token: integration.access_token, sellerId: integration.seller_id };
 }

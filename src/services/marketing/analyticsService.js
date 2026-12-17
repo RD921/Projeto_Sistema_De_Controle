@@ -148,11 +148,11 @@ async function porCanal(tenantId, de, ate, campaignId) {
   const [rows] = await pool.query(
     `SELECT ${chave} AS canal, COUNT(*) AS leads, SUM(l.status = 'cliente') AS clientes
      FROM marketing_leads l WHERE l.tenant_id = ? AND l.created_at >= ? AND l.created_at < ?${fc}
-     GROUP BY canal ORDER BY leads DESC LIMIT 15`, params);
+     GROUP BY ${chave} ORDER BY leads DESC LIMIT 15`, params);
   const [receitas] = await pool.query(
     `SELECT ${chave} AS canal, SUM(o.total) AS receita
      FROM marketing_leads l JOIN orders o ON o.customer_id = l.customer_id AND o.tenant_id = l.tenant_id AND o.status = 'pago' AND o.created_at >= l.created_at
-     WHERE l.tenant_id = ? AND l.created_at >= ? AND l.created_at < ?${fc} GROUP BY canal`, params);
+     WHERE l.tenant_id = ? AND l.created_at >= ? AND l.created_at < ?${fc} GROUP BY ${chave}`, params);
   const rec = new Map(receitas.map(r => [r.canal, num(r.receita)]));
   return rows.map(r => ({
     canal: r.canal, leads: num(r.leads), clientes: num(r.clientes),

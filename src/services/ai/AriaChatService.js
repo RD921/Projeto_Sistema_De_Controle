@@ -97,6 +97,16 @@ async function chat(tenantId, mensagens = [], usuarioId = null) {
     };
   }
 
+  // Pedido de lançamento financeiro bem definido: lido por regras (o modelo local falha em chamar a ferramenta)
+  if (ultimaDoUsuario) {
+    const direto = await require("./lancamentoDireto").tentar(ultimaDoUsuario.text, tenantId, usuarioId, executarFerramenta);
+    if (direto) return direto;
+    try {
+      const cad = await require("./cadastroDireto").tentar(ultimaDoUsuario.text, tenantId, usuarioId, executarFerramenta);
+      if (cad) return cad;
+    } catch (e) { console.error("[ARIA cadastro direto]", e.message); } // se falhar, segue para o modelo
+  }
+
   let comportamento = null;
   try {
     const [[row]] = await pool.query("SELECT nivel_detalhamento, forma_comunicacao FROM ai_settings WHERE tenant_id = ?", [tenantId]);
